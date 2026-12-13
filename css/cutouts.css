@@ -1,0 +1,24 @@
+/* Bag cutouts admin page */
+.cx-main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 80px; }
+.cx-intro h1 { font: 600 30px var(--sans); margin: 0 0 10px; }
+.cx-intro p, .cx-intro li { max-width: 70ch; color: var(--dim); } .cx-intro b { color: var(--ink); }
+.cx-intro code, .cx-card code { font: 12px var(--mono); color: var(--neon); }
+.cx-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 18px 0 10px; }
+.cx-check { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 14px; } .cx-check input { width: auto; }
+.cx-status { font-size: 12px; letter-spacing: .04em; color: var(--ink); min-height: 1.4em; }
+.cx-warn { border-left: 2px solid var(--c-outpost, #e8742a); padding-left: 12px; font-size: 14px; }
+.cx-filter { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 22px 0 14px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.cx-filter button { background: none; border: 1px solid var(--line); color: var(--dim); padding: 7px 10px; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.cx-filter button.on { color: var(--neon); border-color: var(--neon); }
+.cx-filter input { margin-left: auto; width: 220px; }
+.cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.cx-card { border: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.cx-card.over { border-color: var(--neon); box-shadow: inset 0 0 0 1px var(--neon); }
+.cx-pic { height: 170px; display: grid; place-items: center; background: repeating-conic-gradient(color-mix(in srgb, var(--ink) 6%, transparent) 0 25%, transparent 0 50%) 0 0 / 18px 18px; color: var(--dim); font: 11px var(--mono); text-align: center; }
+.cx-pic img { max-width: 100%; max-height: 170px; }
+.cx-name { font: 600 14px/1.3 var(--sans); }
+.cx-state { font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.cx-card[data-state="done"] .cx-state { color: var(--neon); } .cx-card[data-state="waiting"] .cx-state { color: var(--c-outpost, #e8742a); } .cx-card[data-state="failed"] .cx-state { color: #e0563f; }
+.cx-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.cx-acts button { background: none; border: 1px solid var(--line); color: var(--ink); padding: 5px 8px; font: 11px var(--mono); cursor: pointer; } .cx-acts button:hover, .cx-acts button:focus-visible { border-color: var(--neon); color: var(--neon); }
+.cx-acts button[disabled] { opacity: .4; cursor: default; }

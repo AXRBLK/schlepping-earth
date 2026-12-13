@@ -1,0 +1,121 @@
+// Bag photo pipeline, all in the browser: downscale, cut the background out,
+// trim to the bag, re-encode small. The photo never leaves the device until saved.
+//
+// Cutout uses @imgly/background-removal (AGPL-3.0), loaded on demand from a CDN.
+// First use downloads the model (tens of MB), then the browser caches it.
+const LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
+let libPromise = null;
+
+function loadBitmap(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not an image the browser can read')); };
+    img.src = url;
+  });
+}
+function toCanvas(img, max) {
+  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+// Crop transparent margins so every bag fills its card the same way.
+function trim(c) {
+  const ctx = c.getContext('2d'), { width: w, height: h } = c, d = ctx.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return c;
+  const pad = 8, o = document.createElement('canvas');
+  o.width = x1 - x0 + 1 + pad * 2; o.height = y1 - y0 + 1 + pad * 2;
+  o.getContext('2d').drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1);
+  return o;
+}
+// Clean-up after the model. It often keeps background that shows through gaps in the bag
+// (the wall inside a handle loop) and leaves a faint haze at the edges.
+//   bgMatch (0-100): how close to the backdrop colour a leftover patch must be to be removed. 0 = off.
+//   edge (0-127):    alpha below this becomes fully clear, above 255-edge fully solid. 0 = off.
+// toCanvas() reads naturalWidth/naturalHeight, so give the refined canvas those too.
+function refineCutoutImg(src, cutImg, opts) { const c = refineCutout(src, cutImg, opts); return Object.assign(c, { naturalWidth: c.width, naturalHeight: c.height }); }
+export function refineCutout(src, cut, { bgMatch = 22, edge = 40 } = {}) {
+  const w = cut.naturalWidth || cut.width, h = cut.naturalHeight || cut.height, out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const octx = out.getContext('2d'); octx.drawImage(cut, 0, 0, w, h);
+  const img = octx.getImageData(0, 0, w, h), d = img.data;
+  const sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+  const sctx = sc.getContext('2d'); sctx.drawImage(src, 0, 0, w, h);
+  const o = sctx.getImageData(0, 0, w, h).data, n = w * h;
+  if (bgMatch > 0) {
+    // 1. The backdrop colour: the average of what the model already removed.
+    let r = 0, g = 0, b = 0, c = 0;
+    for (let i = 0; i < n; i++) if (d[i * 4 + 3] < 16) { r += o[i * 4]; g += o[i * 4 + 1]; b += o[i * 4 + 2]; c++; }
+    if (c > n * 0.03) {
+      r /= c; g /= c; b /= c;
+      const tol = bgMatch * 2.2; // 0-100 -> 0-220 on a 0-255 colour-distance scale
+      const like = new Uint8Array(n);
+      for (let i = 0; i < n; i++) if (d[i * 4 + 3] >= 16) {
+        const dr = o[i * 4] - r, dg = o[i * 4 + 1] - g, db = o[i * 4 + 2] - b;
+        if (Math.sqrt((dr * dr + dg * dg + db * db) / 3) < tol) like[i] = 1;
+      }
+      // 2. Remove only sizeable connected patches of backdrop colour, so small bag details that
+      //    happen to share the colour (a zip pull, a logo) stay put.
+      const seen = new Uint8Array(n), minArea = Math.max(40, n * 0.002), stack = [];
+      for (let i = 0; i < n; i++) {
+        if (!like[i] || seen[i]) continue;
+        const comp = []; stack.push(i); seen[i] = 1;
+        while (stack.length) {
+          const j = stack.pop(); comp.push(j); const x = j % w, y = (j - x) / w;
+          if (x > 0 && like[j - 1] && !seen[j - 1]) { seen[j - 1] = 1; stack.push(j - 1); }
+          if (x < w - 1 && like[j + 1] && !seen[j + 1]) { seen[j + 1] = 1; stack.push(j + 1); }
+          if (y > 0 && like[j - w] && !seen[j - w]) { seen[j - w] = 1; stack.push(j - w); }
+          if (y < h - 1 && like[j + w] && !seen[j + w]) { seen[j + w] = 1; stack.push(j + w); }
+        }
+        if (comp.length >= minArea) for (const j of comp) d[j * 4 + 3] = 0;
+      }
+    }
+  }
+  if (edge > 0) for (let i = 3; i < d.length; i += 4) { if (d[i] < edge) d[i] = 0; else if (d[i] > 255 - edge) d[i] = 255; }
+  octx.putImageData(img, 0, 0);
+  return out;
+}
+function encode(c, alpha) {
+  if (!alpha) return c.toDataURL('image/jpeg', 0.85);
+  const webp = c.toDataURL('image/webp', 0.9);
+  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png');
+}
+
+/** @returns {Promise<{dataUrl:string, cut:boolean, error?:string}>} */
+export async function prepareBagPhoto(file, { cutout = true, onStatus = () => {}, onProgress = () => {}, model = 'isnet', bgMatch = 22, edge = 40 } = {}) {
+  if (!/^image\//.test(file.type)) throw new Error('Choose an image file');
+  if (file.size > 25 * 1024 * 1024) throw new Error('That photo is over 25 MB');
+  onStatus('Looks great, sprucing it up a bit…');
+  const small = toCanvas(await loadBitmap(file), 1024);
+  if (cutout) {
+    try {
+      onStatus('Looks great, sprucing it up a bit…');
+      libPromise = libPromise || import(/* @vite-ignore */ LIB);
+      const lib = await libPromise, removeBackground = lib.removeBackground || lib.default;
+      const src = await new Promise((res) => small.toBlob(res, 'image/png'));
+      // If the cutout stalls (slow or blocked model download), keep the original photo after 60 s.
+      // Real progress only exists for the model download (first use); it fills the first half.
+      const files = new Map();
+      const progress = (key, cur, total) => {
+        if (!/^fetch/.test(key) || !total) return;
+        files.set(key, cur / total);
+        onProgress(0.5 * ([...files.values()].reduce((a, b) => a + b, 0) / files.size));
+      };
+      // Run the model in a web worker so the page (and the form) keeps scrolling while it works.
+      // If the browser can't start the worker, fall back to running it on the page.
+      const opts = { progress, model: ['isnet', 'isnet_fp16', 'isnet_quint8'].includes(model) ? model : 'isnet' };
+      const run = async () => { try { return await removeBackground(src, { ...opts, proxyToWorker: true }); } catch (e) { return removeBackground(src, opts); } };
+      const out = await Promise.race([run(), new Promise((_, rej) => setTimeout(() => rej(new Error('Background cleanup timed out')), 60000))]);
+      const cutCanvas = trim(toCanvas(refineCutoutImg(small, await loadBitmap(out), { bgMatch, edge }), 720));
+      return { dataUrl: encode(cutCanvas, true), cut: true };
+    } catch (e) {
+      libPromise = null;
+      return { dataUrl: encode(toCanvas(await loadBitmap(file), 720), false), cut: false, error: e.message || String(e) };
+    }
+  }
+  return { dataUrl: encode(toCanvas(await loadBitmap(file), 720), false), cut: false };
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="night" data-scheme="tron" class="page-scroll">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bag cutouts · Schlepping.Earth</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/about.css">
+<link rel="stylesheet" href="../css/cutouts.css">
+</head>
+<body class="ab cx">
+<header class="ab-top">
+  <a class="ab-brand" href="../"><span class="wm">SCHLEPPING<span class="dot">.EARTH</span></span><span class="mono ab-sub">Bag cutouts</span></a>
+  <nav class="ab-nav mono"><a class="ab-back" href="../">Back to the globe →</a></nav>
+</header>
+<main class="cx-main">
+  <section class="cx-intro">
+    <h1>Bag cutouts</h1>
+    <p>Turns the photos in the repo's <code>bag-photos</code> folder into cutouts for the sample bags. Everything happens in this browser; nothing is uploaded.</p>
+    <ol>
+      <li>Put one photo per bag in <code>bag-photos/</code>, named after the bag (use <b>Copy name</b> below).</li>
+      <li>Choose the repo folder here and allow editing.</li>
+      <li>Press <b>Cut out</b>, check the results, then commit and push <code>assets/bags/</code> and <code>js/data/cutouts.js</code>.</li>
+    </ol>
+    <div class="cx-bar">
+      <button class="btn primary" id="cx-pick">Choose the repo folder</button>
+      <button class="btn" id="cx-run" disabled>Cut out</button>
+      <button class="btn" id="cx-rescan" disabled>Rescan folder</button>
+      <label class="cx-check"><input type="checkbox" id="cx-redo"> Redo bags that already have a cutout</label>
+    </div>
+    <p class="cx-status mono" id="cx-status" role="status">No folder chosen yet.</p>
+    <p class="cx-warn" id="cx-unmatched" hidden></p>
+  </section>
+  <div class="cx-filter mono" id="cx-filter" hidden>
+    <button data-f="all" class="on">All</button><button data-f="waiting">Photo waiting</button><button data-f="done">Has cutout</button><button data-f="missing">Nothing yet</button>
+    <input type="search" id="cx-q" placeholder="Filter by name" aria-label="Filter by name">
+  </div>
+  <div class="cx-grid" id="cx-grid"></div>
+</main>
+<script type="module" src="../js/cutouts-admin.js"></script>
+</body>
+</html>

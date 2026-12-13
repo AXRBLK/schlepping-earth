@@ -1,0 +1,968 @@
+[
+ {
+  "key": "patagonia_black-hole-duffel-55l",
+  "brand": "Patagonia",
+  "model": "Black Hole Duffel 55L",
+  "query": "Patagonia Black Hole Duffel 55L bag"
+ },
+ {
+  "key": "patagonia_black-hole-mlc-45l",
+  "brand": "Patagonia",
+  "model": "Black Hole MLC 45L",
+  "query": "Patagonia Black Hole MLC 45L bag"
+ },
+ {
+  "key": "osprey_farpoint-40",
+  "brand": "Osprey",
+  "model": "Farpoint 40",
+  "query": "Osprey Farpoint 40 bag"
+ },
+ {
+  "key": "osprey_fairview-40",
+  "brand": "Osprey",
+  "model": "Fairview 40",
+  "query": "Osprey Fairview 40 bag"
+ },
+ {
+  "key": "osprey_daylite-plus",
+  "brand": "Osprey",
+  "model": "Daylite Plus",
+  "query": "Osprey Daylite Plus bag"
+ },
+ {
+  "key": "peak-design_travel-backpack-45l",
+  "brand": "Peak Design",
+  "model": "Travel Backpack 45L",
+  "query": "Peak Design Travel Backpack 45L bag"
+ },
+ {
+  "key": "peak-design_everyday-backpack-20l",
+  "brand": "Peak Design",
+  "model": "Everyday Backpack 20L",
+  "query": "Peak Design Everyday Backpack 20L bag"
+ },
+ {
+  "key": "tom-bihn_synik-30",
+  "brand": "Tom Bihn",
+  "model": "Synik 30",
+  "query": "Tom Bihn Synik 30 bag"
+ },
+ {
+  "key": "tom-bihn_aeronaut-45",
+  "brand": "Tom Bihn",
+  "model": "Aeronaut 45",
+  "query": "Tom Bihn Aeronaut 45 bag"
+ },
+ {
+  "key": "aer_travel-pack-3",
+  "brand": "Aer",
+  "model": "Travel Pack 3",
+  "query": "Aer Travel Pack 3 bag"
+ },
+ {
+  "key": "goruck_gr1-26l",
+  "brand": "GORUCK",
+  "model": "GR1 26L",
+  "query": "GORUCK GR1 26L bag"
+ },
+ {
+  "key": "goruck_gr2-40l",
+  "brand": "GORUCK",
+  "model": "GR2 40L",
+  "query": "GORUCK GR2 40L bag"
+ },
+ {
+  "key": "cotopaxi_allpa-35l",
+  "brand": "Cotopaxi",
+  "model": "Allpa 35L",
+  "query": "Cotopaxi Allpa 35L bag"
+ },
+ {
+  "key": "evergoods_civic-travel-bag-35l",
+  "brand": "Evergoods",
+  "model": "Civic Travel Bag 35L",
+  "query": "Evergoods Civic Travel 35L bag"
+ },
+ {
+  "key": "rimowa_classic-cabin",
+  "brand": "Rimowa",
+  "model": "Classic Cabin",
+  "query": "Rimowa Classic Cabin bag"
+ },
+ {
+  "key": "rimowa_essential-cabin",
+  "brand": "Rimowa",
+  "model": "Essential Cabin",
+  "query": "Rimowa Essential Cabin bag"
+ },
+ {
+  "key": "away_the-carry-on",
+  "brand": "Away",
+  "model": "The Carry-On",
+  "query": "Away The Carry-On bag"
+ },
+ {
+  "key": "away_the-bigger-carry-on",
+  "brand": "Away",
+  "model": "The Bigger Carry-On",
+  "query": "Away The Bigger Carry-On bag"
+ },
+ {
+  "key": "briggs-riley_baseline-essential-carry-on",
+  "brand": "Briggs & Riley",
+  "model": "Baseline Essential Carry-On",
+  "query": "Briggs & Riley Baseline Essential Carry-On bag"
+ },
+ {
+  "key": "tumi_19-degree-aluminum-carry-on",
+  "brand": "Tumi",
+  "model": "19 Degree Aluminum Carry-On",
+  "query": "Tumi 19 Degree Aluminum Carry-On bag"
+ },
+ {
+  "key": "filson_medium-rugged-twill-duffle",
+  "brand": "Filson",
+  "model": "Medium Rugged Twill Duffle",
+  "query": "Filson Medium Rugged Twill Duffle bag"
+ },
+ {
+  "key": "fjallraven_kanken",
+  "brand": "Fjällräven",
+  "model": "Kånken",
+  "query": "Fjällräven Kånken bag"
+ },
+ {
+  "key": "the-north-face_base-camp-duffel-m",
+  "brand": "The North Face",
+  "model": "Base Camp Duffel M",
+  "query": "The North Face Base Camp Duffel M bag"
+ },
+ {
+  "key": "bellroy_transit-backpack-28l",
+  "brand": "Bellroy",
+  "model": "Transit Backpack 28L",
+  "query": "Bellroy Transit Backpack 28L bag"
+ },
+ {
+  "key": "topo-designs_global-travel-bag-40l",
+  "brand": "Topo Designs",
+  "model": "Global Travel Bag 40L",
+  "query": "Topo Designs Global Travel 40L bag"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-2way-briefcase",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker 2Way Briefcase",
+  "query": "Porter-Yoshida & Co. Tanker 2Way Briefcase bag"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-daypack",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Daypack",
+  "query": "Porter-Yoshida & Co. Tanker Daypack Iron Blue bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-TANKER-DAYPACK-IRON-BLUE-1.jpg?v=1763573178&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-daypack-iron-blue-fw25",
+  "credit": "Haven"
+ },
+ {
+  "key": "l-l-bean_boat-and-tote",
+  "brand": "L.L.Bean",
+  "model": "Boat and Tote",
+  "query": "L.L.Bean Boat and Tote bag"
+ },
+ {
+  "key": "eagle-creek_cargo-hauler-duffel-60l",
+  "brand": "Eagle Creek",
+  "model": "Cargo Hauler Duffel 60L",
+  "query": "Eagle Creek Cargo Hauler Duffel 60L bag"
+ },
+ {
+  "key": "timbuk2_classic-messenger",
+  "brand": "Timbuk2",
+  "model": "Classic Messenger",
+  "query": "Timbuk2 Classic Messenger bag"
+ },
+ {
+  "key": "chrome-industries_citizen-messenger",
+  "brand": "Chrome Industries",
+  "model": "Citizen Messenger",
+  "query": "Chrome Industries Citizen Messenger bag"
+ },
+ {
+  "key": "mission-workshop_the-rhake",
+  "brand": "Mission Workshop",
+  "model": "The Rhake",
+  "query": "Mission Workshop The Rhake bag"
+ },
+ {
+  "key": "samsonite_freeform-carry-on-spinner",
+  "brand": "Samsonite",
+  "model": "Freeform Carry-On Spinner",
+  "query": "Samsonite Freeform Carry-On Spinner bag"
+ },
+ {
+  "key": "monos_carry-on",
+  "brand": "Monos",
+  "model": "Carry-On",
+  "query": "Monos Carry-On bag"
+ },
+ {
+  "key": "eastpak_tranverz-s",
+  "brand": "Eastpak",
+  "model": "Tranverz S",
+  "query": "Eastpak Tranverz S bag"
+ },
+ {
+  "key": "eastpak_padded-pak-r",
+  "brand": "Eastpak",
+  "model": "Padded Pak'r",
+  "query": "Eastpak Padded Pak'r bag"
+ },
+ {
+  "key": "herschel_novel-duffle",
+  "brand": "Herschel",
+  "model": "Novel Duffle",
+  "query": "Herschel Novel Duffle bag"
+ },
+ {
+  "key": "able-carry_max-backpack",
+  "brand": "Able Carry",
+  "model": "Max Backpack",
+  "query": "Able Carry Max Backpack bag"
+ },
+ {
+  "key": "minaal_carry-on-3-0",
+  "brand": "Minaal",
+  "model": "Carry-On 3.0",
+  "query": "Minaal Carry-On 3.0 bag"
+ },
+ {
+  "key": "ula-equipment_dragonfly",
+  "brand": "ULA Equipment",
+  "model": "Dragonfly",
+  "query": "ULA Equipment Dragonfly bag"
+ },
+ {
+  "key": "hyperlite-mountain-gear_southwest-40",
+  "brand": "Hyperlite Mountain Gear",
+  "model": "Southwest 40",
+  "query": "Hyperlite Mountain Gear Southwest 40 bag"
+ },
+ {
+  "key": "gregory_baltoro-65",
+  "brand": "Gregory",
+  "model": "Baltoro 65",
+  "query": "Gregory Baltoro 65 bag"
+ },
+ {
+  "key": "longchamp_le-pliage-original-l",
+  "brand": "Longchamp",
+  "model": "Le Pliage Original L",
+  "query": "Longchamp Le Pliage Original L bag"
+ },
+ {
+  "key": "porter-yoshida-co_haven-helmet-bag",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Haven Helmet Bag",
+  "query": "Porter-Yoshida & Co. Haven Helmet bag"
+ },
+ {
+  "key": "baggu_standard-baggu",
+  "brand": "Baggu",
+  "model": "Standard Baggu",
+  "query": "Baggu Standard Baggu bag"
+ },
+ {
+  "key": "baggu_medium-nylon-crescent-bag",
+  "brand": "Baggu",
+  "model": "Medium Nylon Crescent Bag",
+  "query": "Baggu Medium Nylon Crescent bag"
+ },
+ {
+  "key": "bellroy_sling-7l",
+  "brand": "Bellroy",
+  "model": "Sling 7L",
+  "query": "Bellroy Sling 7L bag"
+ },
+ {
+  "key": "peak-design_everyday-sling-6l",
+  "brand": "Peak Design",
+  "model": "Everyday Sling 6L",
+  "query": "Peak Design Everyday Sling 6L bag"
+ },
+ {
+  "key": "aer_city-sling-2",
+  "brand": "Aer",
+  "model": "City Sling 2",
+  "query": "Aer City Sling 2 bag"
+ },
+ {
+  "key": "patagonia_ultralight-black-hole-mini-hip-pack",
+  "brand": "Patagonia",
+  "model": "Ultralight Black Hole Mini Hip Pack",
+  "query": "Patagonia Ultralight Black Hole Mini Hip Pack bag"
+ },
+ {
+  "key": "cotopaxi_batac-16l",
+  "brand": "Cotopaxi",
+  "model": "Batac 16L",
+  "query": "Cotopaxi Batac 16L bag"
+ },
+ {
+  "key": "herschel_little-america",
+  "brand": "Herschel",
+  "model": "Little America",
+  "query": "Herschel Little America bag"
+ },
+ {
+  "key": "herschel_retreat",
+  "brand": "Herschel",
+  "model": "Retreat",
+  "query": "Herschel Retreat bag"
+ },
+ {
+  "key": "arc-teryx_granville-16",
+  "brand": "Arc'teryx",
+  "model": "Granville 16",
+  "query": "Arc'teryx Granville 16 bag"
+ },
+ {
+  "key": "arc-teryx_mantis-26",
+  "brand": "Arc'teryx",
+  "model": "Mantis 26",
+  "query": "Arc'teryx Mantis 26 bag"
+ },
+ {
+  "key": "arc-teryx_arro-22",
+  "brand": "Arc'teryx",
+  "model": "Arro 22",
+  "query": "Arc'teryx Arro 22 bag"
+ },
+ {
+  "key": "mystery-ranch_2-day-assault",
+  "brand": "Mystery Ranch",
+  "model": "2-Day Assault",
+  "query": "Mystery Ranch 2-Day Assault bag"
+ },
+ {
+  "key": "mystery-ranch_mission-duffel-55",
+  "brand": "Mystery Ranch",
+  "model": "Mission Duffel 55",
+  "query": "Mystery Ranch Mission Duffel 55 bag"
+ },
+ {
+  "key": "osprey_transporter-40",
+  "brand": "Osprey",
+  "model": "Transporter 40",
+  "query": "Osprey Transporter 40 bag"
+ },
+ {
+  "key": "osprey_aether-55",
+  "brand": "Osprey",
+  "model": "Aether 55",
+  "query": "Osprey Aether 55 bag"
+ },
+ {
+  "key": "deuter_futura-27",
+  "brand": "Deuter",
+  "model": "Futura 27",
+  "query": "Deuter Futura 27 bag"
+ },
+ {
+  "key": "fjallraven_kanken-no-2-laptop",
+  "brand": "Fjällräven",
+  "model": "Kånken No. 2 Laptop",
+  "query": "Fjällräven Kånken No. 2 Laptop bag"
+ },
+ {
+  "key": "fjallraven_splitpack-large",
+  "brand": "Fjällräven",
+  "model": "Splitpack Large",
+  "query": "Fjällräven Splitpack Large bag"
+ },
+ {
+  "key": "filson_rugged-twill-tote",
+  "brand": "Filson",
+  "model": "Rugged Twill Tote",
+  "query": "Filson Rugged Twill Tote bag"
+ },
+ {
+  "key": "filson_original-briefcase",
+  "brand": "Filson",
+  "model": "Original Briefcase",
+  "query": "Filson Original Briefcase bag"
+ },
+ {
+  "key": "tumi_alpha-bravo-navigation-backpack",
+  "brand": "Tumi",
+  "model": "Alpha Bravo Navigation Backpack",
+  "query": "Tumi Alpha Bravo Navigation Backpack bag"
+ },
+ {
+  "key": "tumi_alpha-3-expandable-briefcase",
+  "brand": "Tumi",
+  "model": "Alpha 3 Expandable Briefcase",
+  "query": "Tumi Alpha 3 Expandable Briefcase bag"
+ },
+ {
+  "key": "briggs-riley_rhapsody-tote",
+  "brand": "Briggs & Riley",
+  "model": "Rhapsody Tote",
+  "query": "Briggs & Riley Rhapsody Tote bag"
+ },
+ {
+  "key": "rimowa_original-check-in-m",
+  "brand": "Rimowa",
+  "model": "Original Check-In M",
+  "query": "Rimowa Original Check-In M bag"
+ },
+ {
+  "key": "july_carry-on-light",
+  "brand": "July",
+  "model": "Carry On Light",
+  "query": "July Carry On Light bag"
+ },
+ {
+  "key": "away_the-everywhere-bag",
+  "brand": "Away",
+  "model": "The Everywhere Bag",
+  "query": "Away The Everywhere bag"
+ },
+ {
+  "key": "monos_metro-duffel",
+  "brand": "Monos",
+  "model": "Metro Duffel",
+  "query": "Monos Metro Duffel bag"
+ },
+ {
+  "key": "samsonite_pro-slim-backpack",
+  "brand": "Samsonite",
+  "model": "Pro Slim Backpack",
+  "query": "Samsonite Pro Slim Backpack bag"
+ },
+ {
+  "key": "chrome-industries_barrage-cargo",
+  "brand": "Chrome Industries",
+  "model": "Barrage Cargo",
+  "query": "Chrome Industries Barrage Cargo bag"
+ },
+ {
+  "key": "timbuk2_authority-pack",
+  "brand": "Timbuk2",
+  "model": "Authority Pack",
+  "query": "Timbuk2 Authority Pack bag"
+ },
+ {
+  "key": "mission-workshop_the-speedwell",
+  "brand": "Mission Workshop",
+  "model": "The Speedwell",
+  "query": "Mission Workshop The Speedwell bag"
+ },
+ {
+  "key": "ortlieb_messenger-bag",
+  "brand": "Ortlieb",
+  "model": "Messenger Bag",
+  "query": "Ortlieb Messenger bag"
+ },
+ {
+  "key": "ortlieb_duffle-rs-85l",
+  "brand": "Ortlieb",
+  "model": "Duffle RS 85L",
+  "query": "Ortlieb Duffle RS 85L bag"
+ },
+ {
+  "key": "tom-bihn_pilot",
+  "brand": "Tom Bihn",
+  "model": "Pilot",
+  "query": "Tom Bihn Pilot bag"
+ },
+ {
+  "key": "tom-bihn_daylight-backpack",
+  "brand": "Tom Bihn",
+  "model": "Daylight Backpack",
+  "query": "Tom Bihn Daylight Backpack bag"
+ },
+ {
+  "key": "evergoods_mountain-hip-pack-3-5l",
+  "brand": "Evergoods",
+  "model": "Mountain Hip Pack 3.5L",
+  "query": "Evergoods Mountain Hip Pack 3.5L bag"
+ },
+ {
+  "key": "goruck_bullet-15l",
+  "brand": "GORUCK",
+  "model": "Bullet 15L",
+  "query": "GORUCK Bullet 15L bag"
+ },
+ {
+  "key": "able-carry_daily-plus",
+  "brand": "Able Carry",
+  "model": "Daily Plus",
+  "query": "Able Carry Daily Plus bag"
+ },
+ {
+  "key": "db_ramverk-carry-on",
+  "brand": "Db",
+  "model": "Ramverk Carry-on",
+  "query": "Db Ramverk Carry-on bag"
+ },
+ {
+  "key": "db_hugger-backpack-30l",
+  "brand": "Db",
+  "model": "Hugger Backpack 30L",
+  "query": "Db Hugger Backpack 30L bag"
+ },
+ {
+  "key": "neighborhood_x-baicyclon-backpack",
+  "brand": "Neighborhood",
+  "model": "x Baicyclon Backpack",
+  "query": "Neighborhood x Baicyclon Backpack Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/NBHD-x-Baicyclon-Backpack-Black-1.jpg?v=1792622052&width=600",
+  "page": "https://havenshop.com/products/neighborhood-nh-x-baicyclon-backpack-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "lemaire_belted-hobo-bag",
+  "brand": "Lemaire",
+  "model": "Belted Hobo Bag",
+  "query": "Lemaire Belted Hobo Dark Chocolate bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/LEMAIRE-Belted-Hobo-Bag-Dark-Chocolate-1.jpg?v=1788379109&width=600",
+  "page": "https://havenshop.com/products/lemaire-belted-hobo-bag-dark-chocolate-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "visvim_cordura-22l",
+  "brand": "visvim",
+  "model": "Cordura 22L",
+  "query": "visvim Cordura 22L Charcoal bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Visvim-Cordura-22L-Charcoal-1_770607c0-3764-4e1b-ad67-5b78f05144a3.jpg?v=1764180163&width=600",
+  "page": "https://havenshop.com/products/visvim-cordura-22l-charcoal-fw25",
+  "credit": "Haven"
+ },
+ {
+  "key": "veilance_anodic-backpack",
+  "brand": "Veilance",
+  "model": "Anodic Backpack",
+  "query": "Veilance Anodic Backpack Sable bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Veilance-Anodic-Backpack-Sable-1.jpg?v=1789661325&width=600",
+  "page": "https://havenshop.com/products/veilance-anodic-backpack-sable-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_style-daypack",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Style Daypack",
+  "query": "Porter-Yoshida & Co. Style Daypack Navy bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Style-Daypack-Navy-1.jpg?v=1795665720&width=600",
+  "page": "https://havenshop.com/products/porter-style-daypack-navy-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "the-north-face_leather-basecamp-duffle",
+  "brand": "The North Face",
+  "model": "Leather Basecamp Duffle",
+  "query": "The North Face Leather Basecamp Duffle Green bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/The-North-Face-Leather-Basecamp-Duffle-Green-1.jpg?v=1795538393&width=600",
+  "page": "https://havenshop.com/products/the-north-face-leather-basecamp-duffle-green-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "burton-ak_x-frgmt-guide-pack-32l",
+  "brand": "Burton AK",
+  "model": "x FRGMT Guide Pack 32L",
+  "query": "Burton AK x FRGMT Guide Pack 32L True Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Burton-AK-x-FRGMT-Guide-Pack-32L-True-Black-1.jpg?v=1794499102&width=600",
+  "page": "https://havenshop.com/products/burton-ak-x-frgmt-guide-pack-32l-true-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "lemaire_medium-soft-game-bag",
+  "brand": "Lemaire",
+  "model": "Medium Soft Game Bag",
+  "query": "Lemaire Medium Soft Game Dark Chocolate bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/LEMAIRE-Medium-Soft-Game-Bag-Dark-Chocolate-1.jpg?v=1788377396&width=600",
+  "page": "https://havenshop.com/products/lemaire-medium-soft-game-bag-dark-chocolate-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "visvim_cordura-20l",
+  "brand": "visvim",
+  "model": "Cordura 20L",
+  "query": "visvim Cordura 20L Olive bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/visvim-Cordura-20L-Olive-1.jpg?v=1781112491&width=600",
+  "page": "https://havenshop.com/products/visvim-cordura-20l-olive-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "lemaire_quiver-clip-bag",
+  "brand": "Lemaire",
+  "model": "Quiver Clip Bag",
+  "query": "Lemaire Quiver Clip Dark Chocolate bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Lemaire-Quiver-Clip-Bag-Dark-Chocolate-1.jpg?v=1771443820&width=600",
+  "page": "https://havenshop.com/products/lemaire-quiver-clip-bag-dark-chocolate-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "the-a-by-beams_leather-mail-bag",
+  "brand": "The A by BEAMS",
+  "model": "Leather Mail Bag",
+  "query": "The A by BEAMS Leather Mail Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/The-A-by-BEAMS-Leather-Mail-Bag-Black-1.jpg?v=1796253469&width=600",
+  "page": "https://havenshop.com/products/beams-the-a-leather-mail-bag-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "satisfy_justice-dyneema-trail-band",
+  "brand": "Satisfy",
+  "model": "Justice Dyneema Trail Band",
+  "query": "Satisfy Justice Dyneema Trail Band Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Satisfy-Justice-Dyneema-Trail-Band-Black-1.jpg?v=1795704582&width=600",
+  "page": "https://havenshop.com/products/satisfy-justice-dyneema-trail-band-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-fanny-pack",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Fanny Pack",
+  "query": "Porter-Yoshida & Co. Tanker Fanny Pack Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Tanker-Fanny-Pack-Black-1_4cc9a99e-f703-4b11-bafb-0af21c600384.jpg?v=1795665785&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-fanny-pack-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-helmet-bag",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Helmet Bag",
+  "query": "Porter-Yoshida & Co. Tanker Helmet Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Tanker-Helmet-Bag-Black-1_0ac14fac-03e8-44de-bf4c-e9206eed3fb8.jpg?v=1795665792&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-helmet-bag-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-daypack-xl",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Daypack (XL)",
+  "query": "Porter-Yoshida & Co. Tanker Daypack (XL) Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Tanker-Daypack-_XL_-Black-1.jpg?v=1795665774&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-daypack-xl-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-duffle-bag-l",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Duffle Bag (L)",
+  "query": "Porter-Yoshida & Co. Tanker Duffle (L) Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Tanker-Duffle-Bag-_L_-Black-1.jpg?v=1795665779&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-duffle-bag-l-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_style-tote-bag-l",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Style Tote Bag (L)",
+  "query": "Porter-Yoshida & Co. Style Tote (L) Navy bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Style-Tote-Bag-_L_-Navy-1_19645024-43ea-42fd-8605-4952408796a7.jpg?v=1795665747&width=600",
+  "page": "https://havenshop.com/products/porter-style-tote-bag-l-navy-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_style-helmet-bag-l",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Style Helmet Bag (L)",
+  "query": "Porter-Yoshida & Co. Style Helmet (L) Navy bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Style-Helmet-Bag-_L_-Navy-1.jpg?v=1795665739&width=600",
+  "page": "https://havenshop.com/products/porter-style-helmet-bag-l-navy-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_senses-daypack",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Senses Daypack",
+  "query": "Porter-Yoshida & Co. Senses Daypack Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Senses-Daypack-Black-1.jpg?v=1795665725&width=600",
+  "page": "https://havenshop.com/products/porter-senses-daypack-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_senses-2way-pack",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Senses 2Way Pack",
+  "query": "Porter-Yoshida & Co. Senses 2Way Pack Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Senses-2Way-Pack-Black-1.jpg?v=1795665713&width=600",
+  "page": "https://havenshop.com/products/porter-senses-2way-pack-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "ssstein_for-haven-sulfur-dyed-twist-bag",
+  "brand": "ssstein",
+  "model": "for HAVEN Sulfur Dyed Twist Bag",
+  "query": "ssstein for HAVEN Sulfur Dyed Twist Olive bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/ssstein-for-HAVEN-Sulfur-Dryed-Twist-Bag-Olive-1.jpg?v=1795109699&width=600",
+  "page": "https://havenshop.com/products/ssstein-for-haven-sulfur-dryed-twist-bag-olive-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "lemaire_belted-tote-bag",
+  "brand": "Lemaire",
+  "model": "Belted Tote Bag",
+  "query": "Lemaire Belted Tote Dark Chocolate bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Lemaire-Belted-Tote-Bag-Dark-Chocolate-1.jpg?v=1793761478&width=600",
+  "page": "https://havenshop.com/products/lemaire-belted-tote-bag-dark-chocolate-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "ssstein_goat-leather-shirring-handle-shoulder-bag",
+  "brand": "ssstein",
+  "model": "Goat Leather Shirring Handle Shoulder Bag",
+  "query": "ssstein Goat Leather Shirring Handle Shoulder Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/ssstein-Goat-Leather-Shirring-Handle-Shoulder-Bag-Black-1.jpg?v=1789659831&width=600",
+  "page": "https://havenshop.com/products/ssstein-goat-leather-shirring-handle-shoulder-bag-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "kaptain-sunshine_round-wallet-mid-pouch",
+  "brand": "Kaptain Sunshine",
+  "model": "Round Wallet Mid Pouch",
+  "query": "Kaptain Sunshine Round Wallet Mid Pouch Dark Brown bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/KAPTAIN-SUNSHINE-Round-Wallet-Mid-Pouch-Dark-Brown-1.jpg?v=1788992836&width=600",
+  "page": "https://havenshop.com/products/kaptain-sunshine-round-wallet-mid-pouch-dark-brown-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_crag-2way-rucksack",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Crag 2Way Rucksack",
+  "query": "Porter-Yoshida & Co. Crag 2Way Rucksack Olive bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Crag-2Way-Rucksack-Olive-1.jpg?v=1787777880&width=600",
+  "page": "https://havenshop.com/products/porter-crag-2way-rucksack-olive-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_crag-shoulder-bag-l",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Crag Shoulder Bag (L)",
+  "query": "Porter-Yoshida & Co. Crag Shoulder (L) Olive bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Crag-Shoulder-_L_-Olive-1.jpg?v=1787777871&width=600",
+  "page": "https://havenshop.com/products/porter-crag-shoulder-l-olive-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_crag-tote-bag",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Crag Tote Bag",
+  "query": "Porter-Yoshida & Co. Crag Tote Coyote bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Crag-Tote-Bag-Coyote-1.jpg?v=1787777806&width=600",
+  "page": "https://havenshop.com/products/porter-crag-tote-bag-coyote-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_crag-2way-boston-bag-l",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Crag 2Way Boston Bag (L)",
+  "query": "Porter-Yoshida & Co. Crag 2Way Boston (L) Olive bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Crag-2Way-Boston-Bag-_L_-Olive-1.jpg?v=1787777749&width=600",
+  "page": "https://havenshop.com/products/porter-crag-2way-boston-bag-l-black-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_crag-messenger-bag-l",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Crag Messenger Bag (L)",
+  "query": "Porter-Yoshida & Co. Crag Messenger (L) Navy bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Crag-Messenger-Bag-_L_-Black-1.jpg?v=1787777675&width=600",
+  "page": "https://havenshop.com/products/porter-crag-messenger-bag-l-black-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "haven_horizon-backpack",
+  "brand": "Haven",
+  "model": "Horizon Backpack",
+  "query": "Haven Horizon Backpack Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/HAVEN-Horizon-Backpack---Cordura-Ballistic-Nylon---Leather-Black-1_c5927794-e6da-4560-b43b-91ce129e15ba.jpg?v=1787328619&width=600",
+  "page": "https://havenshop.com/products/haven-horizon-backpack-cordura-ballistic-nylon-leather-black-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "haven_horizon-shoulder-bag",
+  "brand": "Haven",
+  "model": "Horizon Shoulder Bag",
+  "query": "Haven Horizon Shoulder Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/HAVEN-Horizon-Messenger-Bag---Cordura-Ballistic-Nylon---Leather-Black-1_0a45381b-2a29-40cb-b1b0-05cc87ed4e78.jpg?v=1787328639&width=600",
+  "page": "https://havenshop.com/products/haven-horizon-messenger-bag-cordura-ballistic-nylon-leather-black-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_monochrome-backpack",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Monochrome Backpack",
+  "query": "Porter-Yoshida & Co. Monochrome Backpack Olive bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-Monochrome-Backpack-Olive-Olive-1.jpg?v=1756856546&width=600",
+  "page": "https://havenshop.com/products/porter-monochrome-backpack-olive-fw25",
+  "credit": "Haven"
+ },
+ {
+  "key": "hender-scheme_senzu-bag",
+  "brand": "Hender Scheme",
+  "model": "Senzu Bag",
+  "query": "Hender Scheme Senzu Dark Brown bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/HENDER-SCHEME-Senzu-Bag-Dark-Brown-1.jpg?v=1778131452&width=600",
+  "page": "https://havenshop.com/products/hender-scheme-senzu-bag-dark-brown-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "hender-scheme_cow-shoulder-big",
+  "brand": "Hender Scheme",
+  "model": "Cow Shoulder Big",
+  "query": "Hender Scheme Cow Shoulder Big Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/HENDER-SCHEME-Cow-Shoulder-Big-Black-1.jpg?v=1778131255&width=600",
+  "page": "https://havenshop.com/products/hender-scheme-cow-shoulder-big-black-ss26",
+  "credit": "Haven"
+ },
+ {
+  "key": "hender-scheme_shoulder-bag",
+  "brand": "Hender Scheme",
+  "model": "Shoulder Bag",
+  "query": "Hender Scheme Shoulder Choco bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Hender-Scheme-Shoulder-Bag-Natural-1.jpg?v=1767170966&width=600",
+  "page": "https://havenshop.com/products/hender-scheme-shoulder-bag-natural-fw25",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-tote-bag-l",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Tote Bag (L)",
+  "query": "Porter-Yoshida & Co. Tanker Tote (L) Iron Blue bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-TANKER-TOTE-BAG_L_-IRON-BLUE-1.jpg?v=1763572339&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-tote-bag-l-iron-blue-fw25",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-navigator-bag",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Navigator Bag",
+  "query": "Porter-Yoshida & Co. Tanker Navigator Sage Green bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-TANKER-NAVIGATOR-BAG-SAGE-GREEN-1.jpg?v=1763572747&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-navigator-bag-sage-green-fw25",
+  "credit": "Haven"
+ },
+ {
+  "key": "porter-yoshida-co_tanker-drum-bag",
+  "brand": "Porter-Yoshida & Co.",
+  "model": "Tanker Drum Bag",
+  "query": "Porter-Yoshida & Co. Tanker Drum Sage Green bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Porter-TANKER-DRUM-BAG-SAGE-GREEN-1.jpg?v=1763574685&width=600",
+  "page": "https://havenshop.com/products/porter-tanker-drum-bag-sage-green-fw25",
+  "credit": "Haven"
+ },
+ {
+  "key": "burton-ak_x-frgmt-jet-pack-18l",
+  "brand": "Burton AK",
+  "model": "x FRGMT Jet Pack 18L",
+  "query": "Burton AK x FRGMT Jet Pack 18L True Black bag",
+  "image": "https://cdn.shopify.com/s/files/1/0051/7042/files/Burton-AK-x-FRGMT-Jet-Pack-18L-True-Black-1.jpg?v=1794499108&width=600",
+  "page": "https://havenshop.com/products/burton-ak-x-frgmt-jet-pack-18l-true-black-fw26",
+  "credit": "Haven"
+ },
+ {
+  "key": "snow-peak_tote-bag-medium",
+  "brand": "Snow Peak",
+  "model": "Tote Bag Medium",
+  "query": "Snow Peak Tote Medium bag"
+ },
+ {
+  "key": "snow-peak_everyday-backpack",
+  "brand": "Snow Peak",
+  "model": "Everyday Backpack",
+  "query": "Snow Peak Everyday Backpack bag"
+ },
+ {
+  "key": "snow-peak_everyday-shoulder-bag",
+  "brand": "Snow Peak",
+  "model": "Everyday Shoulder Bag",
+  "query": "Snow Peak Everyday Shoulder bag"
+ },
+ {
+  "key": "snow-peak_everyday-sacoche",
+  "brand": "Snow Peak",
+  "model": "Everyday Sacoche",
+  "query": "Snow Peak Everyday Sacoche bag"
+ },
+ {
+  "key": "snow-peak_dry-sacoche",
+  "brand": "Snow Peak",
+  "model": "Dry Sacoche",
+  "query": "Snow Peak Dry Sacoche bag"
+ },
+ {
+  "key": "snow-peak_everyday-2way-tote-bag",
+  "brand": "Snow Peak",
+  "model": "Everyday 2Way Tote Bag",
+  "query": "Snow Peak Everyday 2Way Tote bag"
+ },
+ {
+  "key": "snow-peak_everyday-3way-business-bag",
+  "brand": "Snow Peak",
+  "model": "Everyday 3Way Business Bag",
+  "query": "Snow Peak Everyday 3Way Business bag"
+ },
+ {
+  "key": "snow-peak_active-field-light-backpack",
+  "brand": "Snow Peak",
+  "model": "Active Field Light Backpack",
+  "query": "Snow Peak Active Field Light Backpack bag"
+ },
+ {
+  "key": "snow-peak_packable-reusable-bag",
+  "brand": "Snow Peak",
+  "model": "Packable Reusable Bag",
+  "query": "Snow Peak Packable Reusable bag"
+ },
+ {
+  "key": "snow-peak_field-grocery-bag",
+  "brand": "Snow Peak",
+  "model": "Field Grocery Bag",
+  "query": "Snow Peak Field Grocery bag"
+ },
+ {
+  "key": "snow-peak_sp-ff-joint-system-waterproof-daypack",
+  "brand": "Snow Peak",
+  "model": "SP FF Joint System Waterproof Daypack",
+  "query": "Snow Peak SP FF Joint System Waterproof Daypack bag"
+ },
+ {
+  "key": "snow-peak_sp-ff-joint-system-chest-bag",
+  "brand": "Snow Peak",
+  "model": "SP FF Joint System Chest Bag",
+  "query": "Snow Peak SP FF Joint System Chest bag"
+ },
+ {
+  "key": "snow-peak_ot-duffel-bag-45",
+  "brand": "Snow Peak",
+  "model": "OT Duffel Bag 45",
+  "query": "Snow Peak OT Duffel 45 bag"
+ },
+ {
+  "key": "snow-peak_active-field-backpack-m",
+  "brand": "Snow Peak",
+  "model": "Active Field Backpack M",
+  "query": "Snow Peak Active Field Backpack M bag"
+ },
+ {
+  "key": "snow-peak_active-field-backpack-l",
+  "brand": "Snow Peak",
+  "model": "Active Field Backpack L",
+  "query": "Snow Peak Active Field Backpack L bag"
+ },
+ {
+  "key": "snow-peak_ot-duffel-bag-65",
+  "brand": "Snow Peak",
+  "model": "OT Duffel Bag 65",
+  "query": "Snow Peak OT Duffel 65 bag"
+ },
+ {
+  "key": "snow-peak_ot-duffel-bag-90",
+  "brand": "Snow Peak",
+  "model": "OT Duffel Bag 90",
+  "query": "Snow Peak OT Duffel 90 bag"
+ }
+]

@@ -1,0 +1,4 @@
+# Raw bag photos stay on your computer; only the cutouts in assets/bags/ are published.
+bag-photos/*
+!bag-photos/README.md
+__pycache__/
