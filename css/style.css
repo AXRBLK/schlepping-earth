@@ -828,3 +828,31 @@ img[src^="assets/bags/"] { background: transparent !important; }
 .thumb { overflow: hidden; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .thumb > * { min-width: 0; min-height: 0; }
 .thumb img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
+/* bag profile: studio shot line, colour picker, community photos */
+.bp-left { display: flex; flex-direction: column; gap: 8px; align-items: stretch; min-width: 0; }
+.bp-studio { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.bp-studio .link { font: inherit; letter-spacing: inherit; text-transform: inherit; padding: 0; color: var(--neon); }
+.bp-add-studio { align-self: flex-start; }
+button.bp-color { background: none; border: 1px solid transparent; padding: 3px 7px; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+button.bp-color:hover, button.bp-color:focus-visible { border-color: var(--line); color: var(--ink); }
+button.bp-color.on { border-color: var(--neon); color: var(--ink); }
+button.bp-color em { font-style: normal; color: var(--neon); margin-left: 2px; }
+.cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 8px; }
+.cp { margin: 0; border: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+.cp-pic { position: relative; height: 140px; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--checker); overflow: hidden; }
+.cp-pic img { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+.cp-top { position: absolute; top: 6px; left: 6px; padding: 2px 6px; background: var(--neon); color: var(--bg); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+.cp figcaption { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 11px; min-width: 0; }
+.cp figcaption .link { padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cp figcaption .dim { display: inline-flex; align-items: center; gap: 4px; text-transform: uppercase; font-size: 10px; }
+.cp figcaption .heart { margin-left: auto; flex-direction: row; gap: 4px; }
+.bp-pic { overflow: hidden; } .bp-pic img { min-width: 0; min-height: 0; }
+/* header brand: larger mark, and the whole lockup centred over the (wider) left pane */
+@media (min-width: 901px) {
+  #feed { width: 440px; }
+  .brandbox { width: 440px; flex: none; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 18px; row-gap: 4px; }
+  .brandbox .wordmark { display: contents; }
+  .brandbox .wordmark .mark { width: 68px; height: 68px; grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  .brandbox .wordmark > :not(.mark) { grid-column: 2; align-self: end; }
+  .brandbox #tagline, .brandbox #boot-status { grid-column: 2; padding-left: 0; margin-top: 0; align-self: start; }
+}

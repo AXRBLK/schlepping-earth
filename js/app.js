@@ -263,11 +263,24 @@ window.__schlepImgFail = (img) => {
   if (next && img.src !== next) { img.src = next; img.dataset.thumb = ''; return; }
   const span = document.createElement('span'); span.innerHTML = glyphSvg(img.dataset.cat || ''); img.replaceWith(span.firstChild);
 };
-function bagPic(bag, withCredit = false) {
-  const u = safeImg(bag.image_url), m = M.get(bag.model_id) || {};
-  if (u) return `<img ${bag.image_credit ? 'class="catalog" ' : ''}src="${esc(u)}" data-cat="${esc(m.category || '')}" onerror="__schlepImgFail(this)" alt="${esc(bagName(bag))}" loading="lazy" referrerpolicy="no-referrer">${withCredit && bag.image_credit ? `<a class="credit" href="${esc(/^https?:\/\//.test(bag.image_page || '') ? bag.image_page : '#')}" target="_blank" rel="noopener noreferrer">${esc(t('photo: {source}', { source: bag.image_credit }))}</a>` : ''}`;
+// Which picture stands for a bag. A studio shot (one per model and colour) is the default everywhere, so a bag
+// looks the same across the site. A schlepper's own photo is a community photo: it leads only on their own
+// trunk card (own = true) and in the bag profile's community section; elsewhere it is the last resort.
+const shotFor = (modelId, color) => (world.studioshots || []).find((x) => x.model_id === modelId && x.color === color && safeImg(x.image_url));
+const ownPhoto = (b) => (b.image_credit ? '' : safeImg(b.image_url));
+function bagPic(bag, withCredit = false, own = false) {
+  const m = M.get(bag.model_id) || {}, mine = ownPhoto(bag), attrs = `data-cat="${esc(m.category || '')}" onerror="__schlepImgFail(this)" alt="${esc(bagName(bag))}" loading="lazy" referrerpolicy="no-referrer"`;
+  const credit = (x) => (withCredit && x.image_credit ? `<a class="credit" href="${esc(/^https?:\/\//.test(x.image_page || '') ? x.image_page : '#')}" target="_blank" rel="noopener noreferrer">${esc(t('photo: {source}', { source: x.image_credit }))}</a>` : '');
+  if (own && mine) return `<img src="${esc(mine)}" ${attrs}>`;
+  const shot = shotFor(bag.model_id, bag.color);
+  if (shot) return `<img class="studio" src="${esc(safeImg(shot.image_url))}" ${attrs}>`;
+  const shop = bag.image_credit ? safeImg(bag.image_url) : ''; // a sample bag's linked shop photo, already the right colour
+  if (shop) return `<img class="catalog" src="${esc(shop)}" ${attrs}>${credit(bag)}`;
   const cu = safeImg(m.image_url);
-  if (cu) return `<img class="catalog" src="${esc(cu)}" data-thumb="${esc(safeImg(m.image_thumb))}" data-cat="${esc(m.category || '')}" onerror="__schlepImgFail(this)" alt="${esc(bagName(bag))}" loading="lazy" referrerpolicy="no-referrer">${withCredit && m.image_credit ? `<a class="credit" href="${esc(/^https?:\/\//.test(m.image_page || '') ? m.image_page : '#')}" target="_blank" rel="noopener noreferrer">${esc(t('photo: {source}', { source: m.image_credit }))}</a>` : ''}`;
+  if (cu) return `<img class="catalog" src="${esc(cu)}" data-thumb="${esc(safeImg(m.image_thumb))}" ${attrs}>${credit(m)}`;
+  const other = (world.studioshots || []).find((x) => x.model_id === bag.model_id && safeImg(x.image_url));
+  if (other) return `<img class="studio" src="${esc(safeImg(other.image_url))}" ${attrs}>`;
+  if (mine) return `<img src="${esc(mine)}" ${attrs}>`;
   return `<span class="tinted" style="color:${tintOf(bag.color)}">${glyphSvg(m.category || '')}</span>`; // no photo: the outline, in the bag's colour
 }
 const avatar = (s) => { const u = safeImg(s.avatar_url); return `<div class="avatar">${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer">` : esc((s.handle || '?')[0].toUpperCase())}</div>`; };
@@ -853,7 +866,7 @@ function renderDrawer() {
   h += `<div class="section"><h3><span class="h-ico">${ICONS.bag}${esc(t('Trunk'))}</span>${mine ? `<button class="small primary ib" data-act="add-bag">${ibx(ICONS.bag, t('Add bag'))}</button>` : ''}</h3>`;
   h += bags.length ? `<div class="trunk">${bags.map((b, bi) => {
     const m = M.get(b.model_id), twins = world.bags.filter((x) => x.model_id === b.model_id && x.schleper_id !== s.id).length;
-    return `<div class="bag" data-bag="${esc(b.id)}">${bi < 6 ? `<span class="ring-dot" style="--rc:var(--ring-${bi + 1})" title="${esc(t('This bag’s ring around the home base'))}"></span>` : ''}<div class="pic">${bagPic(b, true)}</div><div><div class="title bagname">${mine && isPrivate(b) ? `<span class="lock" title="${esc(t('Private'))}">${LOCK}</span> ` : ''}${esc(bagName(b))}</div>${b.nickname ? `<div class="dim">“${esc(b.nickname)}”</div>` : ''}<div class="mono">${esc(catName(m ? m.category : ''))}</div></div>${modelChips(m)}
+    return `<div class="bag" data-bag="${esc(b.id)}">${bi < 6 ? `<span class="ring-dot" style="--rc:var(--ring-${bi + 1})" title="${esc(t('This bag’s ring around the home base'))}"></span>` : ''}<div class="pic">${bagPic(b, true, true)}</div><div><div class="title bagname">${mine && isPrivate(b) ? `<span class="lock" title="${esc(t('Private'))}">${LOCK}</span> ` : ''}${esc(bagName(b))}</div>${b.nickname ? `<div class="dim">“${esc(b.nickname)}”</div>` : ''}<div class="mono">${esc(catName(m ? m.category : ''))}</div></div>${modelChips(m)}
       ${bagSpecs(b)}${openBadge(b)}${askLine(b)}${condLine(b)}${mine && openTo(b) ? `<button class="ghost link cond-edit" data-act="edit-condition" data-id="${esc(b.id)}">${esc(t('Edit condition'))}</button>` : ''}
       <div class="mono bagstats">${(() => { const st = bagStats(b); return `${fmtKm(st.km)} km · ${st.pts} ${esc(t('pts'))}${st.repairs ? ' · ' + esc(plural(st.repairs, '{n} repair', '{n} repairs')) : ''}`; })()}</div>
       ${placesOf(b).length ? `<div class="places">${placesOf(b).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div>` : ''}
@@ -1106,12 +1119,25 @@ function showPick() {
   space.querySelectorAll('.mb').forEach((el) => el.classList.toggle('picked', el.dataset.k === mx.pick));
 }
 // Full bag profile: everything known about a bag model, across everyone who carries it.
-function openBagProfile(modelId) {
+const bp = { id: null, color: '' }; // the open bag profile and the colour it is showing
+function openBagProfile(modelId, keep = false) {
   const x = matrixModels().find((q) => q.m.id === modelId); if (!x) return;
-  const m = x.m, br = B.get(m.brand_id) || {}, rep = x.bags.find((q) => safeImg(q.image_url)) || x.bags[0];
+  const m = x.m, br = B.get(m.brand_id) || {};
   const mats = [...new Set(x.bags.map((b) => b.material || m.material).filter(Boolean))];
   const caps = [...new Set(x.bags.map((b) => capOf(b, m)).filter(Boolean))].sort((a, b) => a - b);
   const colors = {}; x.bags.forEach((b) => { if (b.color) colors[b.color] = (colors[b.color] || 0) + 1; });
+  // Colours on show: the ones people own, plus any that already have a studio shot.
+  const shots = (world.studioshots || []).filter((q) => q.model_id === m.id && safeImg(q.image_url));
+  shots.forEach((q) => { if (!(q.color in colors)) colors[q.color] = 0; });
+  const colorList = Object.entries(colors).sort((a, b) => b[1] - a[1]).map((q) => q[0]);
+  if (bp.id !== m.id || !keep || !(bp.color in colors)) bp.color = colorList.find((c) => shotFor(m.id, c)) || colorList[0] || '';
+  bp.id = m.id;
+  const col = bp.color, shot = col && shotFor(m.id, col), by = shot && S.get(shot.schleper_id);
+  const rep = x.bags.find((q) => q.color === col && q.image_credit) || { id: '', model_id: m.id, color: col };
+  const photos = x.bags.filter((b) => ownPhoto(b)).map((b) => ({ b, s: S.get(b.schleper_id), h: score('photo', b.id) })).filter((q) => q.s).sort((a, b) => b.h - a.h);
+  const studioLine = shot
+    ? `<div class="bp-studio mono"><span>${esc(t('Studio shot'))}${by ? ` · @${esc(by.handle)}` : ''}</span>${world.admin ? `<button class="ghost link" data-act="studio-add" data-id="${esc(m.id)}" data-color="${esc(col)}">${esc(t('Replace'))}</button><button class="ghost link" data-act="studio-remove" data-id="${esc(shot.id)}">${esc(t('Remove'))}</button>` : ''}</div>`
+    : `<button class="small bp-add-studio" data-act="studio-add" data-id="${esc(m.id)}" data-color="${esc(col)}">+ ${esc(col ? t('Add a {color} studio shot', { color: t(col) }) : t('Add a studio shot'))}</button>`;
   const ids = new Set(x.bags.map((b) => b.id));
   const trips = world.schleps.filter((sc) => !isPrivate(sc) && String(sc.bag_ids || '').split(',').some((id) => ids.has(id))).sort((a, b) => km(b) - km(a));
   const fixes = (world.repairs || []).filter((r) => ids.has(r.bag_id));
@@ -1122,20 +1148,48 @@ function openBagProfile(modelId) {
   const dlg = $('#modal');
   dlg.innerHTML = `<div class="bagprof">
     <button class="ghost close" data-act="close-modal" aria-label="${esc(t('Close'))}">✕</button>
-    <div class="bp-head"><div class="bp-pic" style="color:${tintOf(x.color)}">${bagPic(rep, true)}</div>
+    <div class="bp-head"><div class="bp-left"><div class="bp-pic" style="color:${tintOf(col || x.color)}">${bagPic(rep, true)}</div>${studioLine}</div>
       <div><div class="mono dim">${esc(br.name || '')}</div><h2 class="bagname">${esc(m.name)}</h2>
         <div class="mono dim">${esc(catName(m.category))}${mats.length ? ' · ' + mats.map((q) => esc(t(matName(q)))).join(', ') : ''}${caps.length ? ' · ' + (caps.length > 1 ? `${caps[0]}–${caps.at(-1)}L` : caps[0] + 'L') : ''}</div>
-        <div class="bp-colors">${Object.entries(colors).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span class="bp-color"><i class="sw sm" style="--sw:${COLOR_HEX[c]}"></i>${esc(t(c))}${n > 1 ? ` ×${n}` : ''}</span>`).join('')}</div>
+        <div class="bp-colors">${colorList.map((c) => `<button class="bp-color ${c === col ? 'on' : ''}" data-act="bp-color" data-k="${esc(c)}" aria-pressed="${c === col}" title="${esc(shotFor(m.id, c) ? t('Has a studio shot') : t('No studio shot yet'))}"><i class="sw sm" style="--sw:${COLOR_HEX[c]}"></i>${esc(t(c))}${colors[c] > 1 ? ` ×${colors[c]}` : ''}${shotFor(m.id, c) ? '' : '<em aria-hidden="true">+</em>'}</button>`).join('')}</div>
         ${tagsOfModel(m).length ? `<div class="chips">${tagsOfModel(m).map((g) => `<span class="chip">#${esc(g)}</span>`).join('')}</div>` : ''}</div></div>
     <div class="statline bp-stats"><div><b>${x.carriers}</b><span class="mono">${esc(t('carry it'))}</span></div><div><b>${fmtKm(x.km)}</b><span class="mono">km</span></div><div><b>${x.score.toLocaleString(langTag())}</b><span class="mono">${esc(t('score'))}</span></div><div><b>${trips.length}</b><span class="mono">${esc(t('schleps'))}</span></div><div><b>${fixes.length}</b><span class="mono">${esc(t('repairs'))}</span></div><div><b>${votes > 0 ? '+' : ''}${votes}</b><span class="mono">${esc(t('votes'))}</span></div></div>
+    <div class="section"><h3><span>${esc(t('Community photos'))}</span></h3>${photos.length
+      ? `<div class="cp-grid">${photos.map(({ b, s: sp, h }, i) => { const on = myVote('photo', b.id) > 0, mineP = b.schleper_id === world.me, smp = SAMPLE.has(b.id); return `<figure class="cp"><div class="cp-pic"><img src="${esc(ownPhoto(b))}" alt="${esc(t('{who}’s {bag}', { who: '@' + sp.handle, bag: m.name }))}" loading="lazy" referrerpolicy="no-referrer">${i === 0 && h > 0 ? `<span class="cp-top mono">${esc(t('Top photo'))}</span>` : ''}</div><figcaption><button class="ghost link mono" data-act="bp-person" data-id="${esc(sp.id)}">@${esc(sp.handle)}</button>${b.color ? `<span class="mono dim"><i class="sw sm" style="--sw:${COLOR_HEX[b.color]}"></i>${esc(t(b.color))}</span>` : ''}<button class="heart ${on ? 'on' : ''}" data-act="heart-photo" data-id="${esc(b.id)}" aria-pressed="${on}" ${mineP ? 'disabled title="' + esc(t('Your photo')) + '"' : smp ? 'disabled title="' + esc(t('Sample, not votable')) + '"' : `aria-label="${esc(t('Heart this photo'))}"`}>${HEART}<span>${h}</span></button></figcaption></figure>`; }).join('')}</div><p class="note">${esc(t('From schleppers’ own trunks. Hearts decide the order.'))}</p>`
+      : `<p class="note">${esc(t('None yet. Add this bag to your trunk with your own photo and it shows up here.'))}</p>`}</div>
     ${places.length ? `<div class="section"><h3><span>${esc(t('Places it’s been'))}</span></h3><div class="places">${places.slice(0, 18).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div></div>` : ''}
     <div class="section"><h3><span>${esc(t('Who carries it'))}</span></h3>${people.map(({ b, s: sp, st }) => `<div class="row click" data-act="bp-person" data-id="${esc(sp.id)}">${avatar(sp)}<div class="body"><div class="title">${esc(sp.display_name)}</div><div class="mono">@${esc(sp.handle)} · ${esc(city(sp.home_city))}</div>${bagSpecs(b)}${openBadge(b)}${askLine(b)}${condLine(b)}</div><div class="pts"><b>${fmtKm(st.km)}</b><span class="mono">km</span></div></div>`).join('')}</div>
     ${trips.length ? `<div class="section"><h3><span>${esc(t('Schleps it’s been on'))}</span></h3>${trips.slice(0, 6).map((sc) => { const p = S.get(sc.schleper_id) || {}; return `<div class="row click" data-act="bp-schlep" data-id="${esc(sc.id)}"><div class="body"><div class="title">${tx('schlep', sc.id, 'title', sc.title, sc.schleper_id)}</div><div class="dim">${esc(routeText(sc))}</div><div class="mono">@${esc(p.handle)} · ${fmtKm(km(sc))} km</div></div></div>`; }).join('')}</div>` : ''}
     ${fixes.length ? `<div class="section"><h3><span>${esc(t('Repairs'))}</span></h3>${fixes.slice(0, 4).map((r) => `<div class="row"><div class="body"><div class="title">${tx('repair', r.id, 'title', r.title || t('Repair'), r.schleper_id)}</div>${r.story ? `<div class="dim">${tx('repair', r.id, 'story', r.story, r.schleper_id)}</div>` : ''}</div></div>`).join('')}</div>` : ''}
     <div class="btns"><button data-act="close-modal">${esc(t('Close'))}</button><button class="primary" data-act="bp-globe" data-id="${esc(m.id)}">${esc(t('Show who carries it on the globe'))}</button></div>
   </div>`;
-  dlg.showModal();
-  zoomBagModal(true);
+  if (!dlg.open) dlg.showModal();
+  if (!keep) zoomBagModal(true);
+}
+// The studio shot is the one picture of a bag model in a colour that everyone sees.
+function openStudioForm(modelId, color) {
+  const m = M.get(modelId); if (!m) return;
+  const br = B.get(m.brand_id) || {}, dlg = $('#modal'); let photo = null, busy = false;
+  if (dlg.open) dlg.close();
+  const form = openForm(`<h2>${esc(t('Add a studio shot'))}</h2>
+    <p class="note">${esc(t('This becomes the picture of the {bag} for everyone, so make it a clean one: the whole bag, front on, on a plain backdrop, nothing else in the frame.', { bag: `${br.name || ''} ${m.name}`.trim() }))}</p>
+    <label>${esc(t('Colour in the photo'))}<select name="color">${BAG_COLORS.map((c) => `<option value="${c}" ${c === color ? 'selected' : ''}>${esc(t(c))}</option>`).join('')}</select></label>
+    <label>${esc(t('Photo'))}<input type="file" name="photo" accept="image/*"></label>
+    <div class="preview"><span class="note" id="photo-status">${esc(t('No photo yet. A plain backdrop gives the cleanest cutout.'))}</span></div>`,
+  async (f) => {
+    if (busy) return t('Still working on the photo…');
+    if (!photo) return t('Add a photo');
+    await call('addStudioShot', { model_id: modelId, color: f.color.value, image_data: photo });
+    bp.id = modelId; bp.color = f.color.value; render(); toast(t('Studio shot added'));
+    setTimeout(() => openBagProfile(modelId, true), 0);
+  });
+  form.photo.addEventListener('change', async () => {
+    const file = form.photo.files[0], box = $('.preview', form); if (!file) return;
+    busy = true; box.innerHTML = `<span class="note">${esc(t('Looks great, sprucing it up a bit…'))}</span>`;
+    try { const r = await prepareBagPhoto(file, { cutout: true, model: cfg().cutout_model, bgMatch: cfg().cutout_bg_match, edge: cfg().cutout_edge }); photo = r.dataUrl; box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">${r.error ? `<span class="note">${esc(t('Using your photo as it is.'))}</span>` : ''}`; }
+    catch (e) { photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+    busy = false;
+  });
 }
 // The bag profile grows out of the bag you clicked, and shrinks back into it when it closes.
 const bagEl = () => mx.pick && $(`#mx-space .mb[data-k="${CSS.escape(mx.pick)}"] .mbi`);
@@ -2052,6 +2106,10 @@ document.addEventListener('click', async (e) => {
     case 'delete-outpost': if (confirm(t('Delete this outpost?'))) await act('deleteOutpost', { id: d.id }, t('Outpost deleted')); break;
     case 'open-matrix': if (!mx.open) openMatrix(); break;
     case 'view-globe': if (mx.open) closeMatrix(); break;
+    case 'bp-color': bp.color = d.k; openBagProfile(bp.id, true); break;
+    case 'heart-photo': if (needMe()) act('vote', { target_type: 'photo', target_id: d.id, value: 1 }).then(() => { if (isBagProfile()) openBagProfile(bp.id, true); }); break;
+    case 'studio-add': if (needMe()) openStudioForm(d.id, d.color); break;
+    case 'studio-remove': if (confirm(t('Remove this studio shot?'))) act('removeStudioShot', { id: d.id }, t('Studio shot removed')).then(() => { if (isBagProfile()) openBagProfile(bp.id, true); }); break;
     case 'bp-person': $('#modal').close(); closeMatrix(); select(d.id); break;
     case 'bp-schlep': { $('#modal').close(); closeMatrix(); const sc = world.schleps.find((q) => q.id === d.id); if (sc) select(sc.schleper_id, sc.id); break; }
     case 'bp-globe': { $('#modal').close(); closeMatrix(); state.filter = { t: 'model', v: d.id }; state.sel = state.hot = null; if (state.flat) leaveFlat(globe.center(), 3); render(); const pts = world.schlepers.filter((q) => matches(q.id, state.filter)).map((q) => [q.home_lng, q.home_lat]); globe.fit(pts); toast(t('{n} schleppers carry {what}', { n: pts.length, what: filterLabel(state.filter) })); break; }

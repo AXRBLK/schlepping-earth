@@ -175,10 +175,10 @@ function snapshot() {
   db.repairs = db.repairs || [];
   if (!db.outposts) { const fresh = demoWorld(); db.outposts = fresh.outposts; db.votes.push(...fresh.votes.filter((v) => v.target_type === 'outpost')); }
   if (!db.outpostnotes) { const fresh = demoWorld(); db.outpostnotes = fresh.outpostnotes; db.votes.push(...fresh.votes.filter((v) => v.target_type === 'note')); db.outposts.forEach((o) => { const f = fresh.outposts.find((x) => x.id === o.id); if (f && !o.phone) { o.phone = f.phone; o.website = f.website; } }); }
-  db.deals = db.deals || []; db.dealratings = db.dealratings || []; db.dealmessages = db.dealmessages || [];
+  db.deals = db.deals || []; db.dealratings = db.dealratings || []; db.dealmessages = db.dealmessages || []; db.studioshots = db.studioshots || [];
   const { votes, ...pub } = db;
   const me = demoMe && db.schlepers.some((s) => s.id === demoMe) ? demoMe : null;
-  const out = JSON.parse(JSON.stringify({ ...pub, scores, myVotes, me, signedIn: !!demoMe }));
+  const out = JSON.parse(JSON.stringify({ ...pub, scores, myVotes, me, signedIn: !!demoMe, admin: !!me }));
   // Same rule as the backend: private schleps and bags are seen only by their owner.
   const hid = new Set();
   out.bags = out.bags.filter((b) => { const h = isPrivate(b) && b.schleper_id !== me; if (h) hid.add('bag:' + b.id); return !h; });
@@ -464,6 +464,17 @@ function demoCall(action, p) {
       break;
     }
     case 'deleteRepair': db.repairs = (db.repairs || []).filter((r) => !(r.id === p.id && r.schleper_id === demoMe)); break;
+    // Studio shots: the first one for a model and colour sticks; in this sandbox you are the admin, so you can replace or remove.
+    case 'addStudioShot': {
+      const model = db.models.find((m) => m.id === p.model_id);
+      if (!model) return fail('That bag no longer exists');
+      if (!BAG_COLORS.includes(p.color)) return fail('Pick the colour this photo shows');
+      if (!/^data:image\/(png|jpeg|webp);base64,/.test(p.image_data || '')) return fail('Add a photo');
+      db.studioshots = (db.studioshots || []).filter((x) => !(x.model_id === model.id && x.color === p.color));
+      db.studioshots.push({ id: uid('ss'), model_id: model.id, color: p.color, image_url: p.image_data, schleper_id: demoMe, created_at: new Date().toISOString() });
+      break;
+    }
+    case 'removeStudioShot': db.studioshots = (db.studioshots || []).filter((x) => x.id !== p.id); break;
     case 'addOutpostNote': {
       const body = str(p.body, 600);
       if (!body) return fail('Write something first');
@@ -480,7 +491,8 @@ function demoCall(action, p) {
       break;
     }
     case 'vote': {
-      if (!['bag', 'schlep', 'outpost', 'note'].includes(p.target_type) || ![1, -1].includes(p.value) || (p.target_type === 'note' && p.value !== 1)) return fail('Bad vote');
+      if (!['bag', 'schlep', 'outpost', 'note', 'photo'].includes(p.target_type) || ![1, -1].includes(p.value) || (['note', 'photo'].includes(p.target_type) && p.value !== 1)) return fail('Bad vote');
+      if (p.target_type === 'photo' && !db.bags.some((b) => b.id === p.target_id && b.image_url && b.schleper_id !== demoMe)) return fail('You can’t heart that photo');
       if (p.target_type === 'note' && (db.outpostnotes || []).some((n) => n.id === p.target_id && n.schleper_id === demoMe)) return fail('You can’t heart your own note');
       const i = db.votes.findIndex((v) => v.schleper_id === demoMe && v.target_type === p.target_type && v.target_id === p.target_id);
       const prev = i >= 0 ? Number(db.votes[i].value) : 0;

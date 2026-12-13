@@ -24,6 +24,8 @@ const COLS = {
   DealRatings: ['id', 'deal_id', 'rater_id', 'ratee_id', 'communication', 'accuracy', 'shipping', 'comment', 'created_at'],
   Schleps: ['id', 'schleper_id', 'title', 'origin_city', 'origin_lat', 'origin_lng', 'dest_city', 'dest_lat', 'dest_lng', 'start_date', 'end_date', 'bag_ids', 'notes', 'created_at', 'stops', 'private'],
   Moments: ['id', 'schlep_id', 'kind', 'title', 'note', 'date', 'place', 'lat', 'lng', 'image_url', 'image_file_id', 'created_at', 'proof', 'proof_cc', 'pin_cc', 'points', 'category'],
+  // One studio shot per bag model and colour: the picture shown for that bag across the site.
+  StudioShots: ['id', 'model_id', 'color', 'image_url', 'image_file_id', 'schleper_id', 'created_at'],
   Repairs: ['id', 'bag_id', 'schleper_id', 'date', 'title', 'story', 'method', 'parts', 'image_url', 'image_file_id', 'points', 'created_at'],
   Votes: ['id', 'schleper_id', 'target_type', 'target_id', 'value', 'created_at'],
   Follows: ['id', 'follower_id', 'followee_id', 'created_at'],
@@ -32,7 +34,7 @@ const COLS = {
   OutpostNotes: ['id', 'outpost_id', 'schleper_id', 'body', 'created_at'],
 };
 // Columns that never leave the server.
-const PRIVATE = { Schlepers: ['google_sub', 'email'], Bags: ['image_file_id'], Moments: ['image_file_id'], Repairs: ['image_file_id'] };
+const PRIVATE = { Schlepers: ['google_sub', 'email'], StudioShots: ['image_file_id'], Bags: ['image_file_id'], Moments: ['image_file_id'], Repairs: ['image_file_id'] };
 
 function doGet() { return json_(handle_({ action: 'world' })); }
 let WITH_SAMPLES_ = true;
@@ -156,13 +158,18 @@ function saveImage_(dataUrl, name) {
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { url: 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1000', id: file.getId() };
 }
+// Site admins (script property ADMIN_EMAILS, comma separated) can replace or remove a studio shot.
+function admin_(me) {
+  const list = String(PropertiesService.getScriptProperties().getProperty('ADMIN_EMAILS') || '').toLowerCase().split(/[\s,]+/).filter(String);
+  return !!me && !!me.email && list.indexOf(String(me.email).toLowerCase()) >= 0;
+}
 function trashImage_(id) { if (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { /* already gone */ } } }
 
 /* ---------- the world snapshot every response carries ---------- */
 const isPriv_ = function (v) { return v === true || /^(true|1|yes)$/i.test(String(v || '')); };
 function world_(meId, signedIn) {
   const w = {};
-  ['Schlepers', 'Brands', 'Models', 'Bags', 'Schleps', 'Moments', 'Follows', 'Repairs', 'Outposts', 'OutpostNotes', 'DealRatings'].forEach(function (name) {
+  ['Schlepers', 'Brands', 'Models', 'Bags', 'Schleps', 'Moments', 'Follows', 'Repairs', 'Outposts', 'OutpostNotes', 'DealRatings', 'StudioShots'].forEach(function (name) {
     const hide = PRIVATE[name] || [];
     w[name.toLowerCase()] = rows_(name).map(function (r) {
       const o = {};
@@ -193,6 +200,7 @@ function world_(meId, signedIn) {
   const mineDeals = {}; w.deals.forEach(function (d) { mineDeals[d.id] = 1; });
   w.dealmessages = !meId ? [] : rows_('DealMessages').filter(function (m) { return mineDeals[m.deal_id]; }).map(function (m) { const o = {}; COLS.DealMessages.forEach(function (c) { o[c] = m[c]; }); return o; });
   w.me = meId || null; w.signedIn = !!signedIn;
+  w.admin = !!meId && admin_(rows_('Schlepers').filter(function (x) { return x.id === meId; })[0]);
   const cfg = config_();
   w.config = cfg.public;
   if (cfg.settings.demo_mode && WITH_SAMPLES_) mergeDemo_(w);
@@ -679,15 +687,39 @@ function handle_(req) {
       }
       case 'vote': {
         const value = Number(p.value);
-        if (['bag', 'schlep', 'outpost', 'note'].indexOf(p.target_type) < 0 || (value !== 1 && value !== -1) || (p.target_type === 'note' && value !== 1)) return fail('Bad vote');
+        const heartOnly = p.target_type === 'note' || p.target_type === 'photo';
+        if (['bag', 'schlep', 'outpost', 'note', 'photo'].indexOf(p.target_type) < 0 || (value !== 1 && value !== -1) || (heartOnly && value !== 1)) return fail('Bad vote');
+        // A community photo is a schlepper's own picture of their bag; the vote is filed under the bag's id.
+        if (p.target_type === 'photo' && !rows_('Bags').some(function (b) { return b.id === p.target_id && b.image_url && b.schleper_id !== me.id; })) return fail('You can’t heart that photo');
         if (p.target_type === 'note' && rows_('OutpostNotes').some(function (n) { return n.id === p.target_id && n.schleper_id === me.id; })) return fail('You can’t heart your own note');
-        const table = { bag: 'Bags', schlep: 'Schleps', outpost: 'Outposts', note: 'OutpostNotes' }[p.target_type];
+        const table = { bag: 'Bags', schlep: 'Schleps', outpost: 'Outposts', note: 'OutpostNotes', photo: 'Bags' }[p.target_type];
         if (!rows_(table).some(function (r) { return r.id === p.target_id && (!isPriv_(r.private) || r.schleper_id === me.id); })) return fail('That no longer exists');
         const prev = rows_('Votes').filter(function (v) { return v.schleper_id === me.id && v.target_type === p.target_type && v.target_id === p.target_id; })[0];
         // One vote per schleper per item. Same arrow again clears it; the other arrow flips it.
         if (prev && Number(prev.value) === value) sheet_('Votes').deleteRow(prev._row);
         else if (prev) { prev.value = value; update_('Votes', prev); }
         else append_('Votes', { id: uid_('v'), schleper_id: me.id, target_type: p.target_type, target_id: str_(p.target_id, 40), value: value, created_at: now_() });
+        break;
+      }
+      // Studio shots: any signed-in schlepper can add the first one for a model and colour. After that it stays put
+      // so the bag looks the same everywhere; only an admin can replace or remove it.
+      case 'addStudioShot': {
+        const model = rows_('Models').filter(function (m) { return m.id === p.model_id; })[0];
+        if (!model) return fail('That bag no longer exists');
+        const color = BAG_COLORS.indexOf(p.color) >= 0 ? p.color : '';
+        if (!color) return fail('Pick the colour this photo shows');
+        if (!p.image_data) return fail('Add a photo');
+        const prev = rows_('StudioShots').filter(function (x) { return x.model_id === model.id && x.color === color; })[0];
+        if (prev && !admin_(me)) return fail('That colour already has a studio shot');
+        const id = uid_('ss'), img = saveImage_(p.image_data, id);
+        if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
+        append_('StudioShots', { id: id, model_id: model.id, color: color, image_url: img.url, image_file_id: img.id, schleper_id: me.id, created_at: now_() });
+        break;
+      }
+      case 'removeStudioShot': {
+        if (!admin_(me)) return fail('Only an admin can remove a studio shot');
+        const shot = rows_('StudioShots').filter(function (x) { return x.id === p.id; })[0];
+        if (shot) { trashImage_(shot.image_file_id); sheet_('StudioShots').deleteRow(shot._row); }
         break;
       }
       // Outposts: shops, repair places and luggage storage that schlepers save for each city.
