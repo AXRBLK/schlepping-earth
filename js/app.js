@@ -136,7 +136,7 @@ function cityTable() {
 }
 // What's on screen: the Google map when it's showing, otherwise the globe. Zoomed all the way
 // out, the whole world counts, so the lists don't churn while the globe idles and spins.
-const zoomedIn = () => state.flat || (globe && globe.scale > globe.baseScale * 1.5);
+const zoomedIn = () => state.flat || (globe && globe.scale > (globe.refScale || globe.baseScale) * 1.5);
 const inView = (lat, lng) => {
   if (lat === '' || lat == null || !isFinite(lat)) return false;
   if (!zoomedIn()) return true;
@@ -2208,6 +2208,9 @@ async function boot() {
   setUiLang(savedLang() || fromBrowser(navigator.language));
   onTranslated(() => { if (globe) render(); });
   globe = createGlobe($('#globe'), {
+    // Same centre as the bag matrix's sphere, so switching Globe / Matrix doesn't shift the picture.
+    // The matrix sits right of its 260px filter column and under its 76px size bar (see #matrix in the css).
+    centre: (W, H) => { if (window.innerWidth < 901) return null; const tb = $('#top'), top = tb ? tb.getBoundingClientRect().bottom : 0, left = 260, bar = 76; return [left + (W - left) / 2, top + bar + (H - top - bar) / 2, 56]; },
     topInset: () => { const tb = $('#top'), c = $('#globe'); return tb && c ? tb.getBoundingClientRect().bottom - c.getBoundingClientRect().top : 0; },
     onPick, autoRotate: () => !state.sel && !state.filter && !state.city && !$('#modal').open,
     maxZoom: () => (mapApi ? ENTER_FLAT + 0.4 : 8),
