@@ -34,7 +34,7 @@ export function setDemoMode(on) {
 export const DEFAULT_POINTS = { pin_verified: 100, pin_unverified: 10, new_country: 250, repair_with_photo: 150, repair_no_photo: 0,
   schlep_logged: 25, bag_added: 15, upvote_received: 5, per_100_km: 1, outpost_added: 20, outpost_note: 5 };
 export const DEFAULT_CONFIG = { demo_mode: true, show_demo_switch: true, translation: true, place_search: true, leaderboard: true, repairs: true, product_photos: true,
-  cutout_model: 'isnet', cutout_bg_match: 22, cutout_edge: 40, used_wear_pct: '90,75,60,45,30', used_life_pct: '100,95,85,65', lowball_pct: 70, scheme: 'tron', tagline: 'The whole world of schlepping', announcement: '', points: DEFAULT_POINTS,
+  cutout_model: 'isnet', cutout_bg_match: 22, cutout_edge: 40, used_wear_pct: '90,75,60,45,30', used_life_pct: '100,95,85,65', lowball_pct: 70, vote_min_activity: 1, limit_votes_hour: 60, limit_bags_day: 10, limit_schleps_day: 10, limit_outposts_day: 20, scheme: 'tron', tagline: 'The whole world of schlepping', announcement: '', points: DEFAULT_POINTS,
   levels: [{ name: 'Day Tripper', min: 0 }, { name: 'Weekender', min: 250 }, { name: 'Wanderer', min: 750 }, { name: 'Voyager', min: 2000 }, { name: 'Nomad', min: 5000 }, { name: 'Globetrotter', min: 12000 }, { name: 'Legend of the Trunk', min: 30000 }] };
 export const world = { schlepers: [], brands: [], models: [], bags: [], schleps: [], moments: [], follows: [], repairs: [], outposts: [], outpostnotes: [], deals: [], dealmessages: [], dealratings: [], scores: {}, myVotes: {}, me: null, config: DEFAULT_CONFIG };
 let idToken = null;
@@ -167,9 +167,14 @@ export const cleanTags = (v) => [...new Set(String(v || '').split(/[,;]/).map((t
 export const isPrivate = (x) => !!x && (x.private === true || /^(true|1|yes)$/i.test(String(x.private || '')));
 function snapshot() {
   const scores = {}, myVotes = {};
+  // Same rule as the backend: a vote counts once the voter has a bag or a schlep, and never from a suspended account.
+  const minAct = Number(world.config && world.config.vote_min_activity != null ? world.config.vote_min_activity : 1) || 0, activity = {};
+  for (const r of [...db.bags, ...db.schleps]) activity[r.schleper_id] = (activity[r.schleper_id] || 0) + 1;
+  const bannedIds = new Set(db.schlepers.filter((x) => x.banned).map((x) => x.id));
+  const counts = (id) => !bannedIds.has(id) && (minAct <= 0 || (activity[id] || 0) >= minAct);
   for (const v of db.votes) {
     const k = v.target_type + ':' + v.target_id;
-    scores[k] = (scores[k] || 0) + Number(v.value);
+    if (counts(v.schleper_id)) scores[k] = (scores[k] || 0) + Number(v.value);
     if (demoMe && v.schleper_id === demoMe) myVotes[k] = Number(v.value);
   }
   db.repairs = db.repairs || [];
@@ -178,7 +183,7 @@ function snapshot() {
   db.deals = db.deals || []; db.dealratings = db.dealratings || []; db.dealmessages = db.dealmessages || []; db.studioshots = db.studioshots || [];
   const { votes, ...pub } = db;
   const me = demoMe && db.schlepers.some((s) => s.id === demoMe) ? demoMe : null;
-  const out = JSON.parse(JSON.stringify({ ...pub, scores, myVotes, me, signedIn: !!demoMe, admin: !!me }));
+  const out = JSON.parse(JSON.stringify({ ...pub, scores, myVotes, me, signedIn: !!demoMe, admin: !!me, voteCounts: !!me && counts(me) }));
   // Same rule as the backend: private schleps and bags are seen only by their owner.
   const hid = new Set();
   out.bags = out.bags.filter((b) => { const h = isPrivate(b) && b.schleper_id !== me; if (h) hid.add('bag:' + b.id); return !h; });
@@ -474,6 +479,7 @@ function demoCall(action, p) {
       db.studioshots.push({ id: uid('ss'), model_id: model.id, color: p.color, image_url: p.image_data, schleper_id: demoMe, created_at: new Date().toISOString() });
       break;
     }
+    case 'setBanned': { const x = db.schlepers.find((q) => q.id === p.schleper_id); if (!x) return fail('That schlepper no longer exists'); if (x.id === demoMe) return fail('You can’t suspend yourself'); x.banned = !!p.banned; break; }
     case 'removeStudioShot': db.studioshots = (db.studioshots || []).filter((x) => x.id !== p.id); break;
     case 'addOutpostNote': {
       const body = str(p.body, 600);

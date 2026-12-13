@@ -14,7 +14,7 @@ const CONFIG_SHEET_ID = '11aVf89o-azMI-vKy37d0sjyR2nmYhztc7n6s2EA4NmQ'; // "Schl
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 const COLS = {
-  Schlepers: ['id', 'google_sub', 'email', 'handle', 'display_name', 'avatar_url', 'bio', 'home_city', 'home_lat', 'home_lng', 'created_at', 'lang', 'home_cc', 'scheme'],
+  Schlepers: ['id', 'google_sub', 'email', 'handle', 'display_name', 'avatar_url', 'bio', 'home_city', 'home_lat', 'home_lng', 'created_at', 'lang', 'home_cc', 'scheme', 'banned'],
   Brands: ['id', 'name', 'created_by', 'created_at'],
   Models: ['id', 'brand_id', 'name', 'category', 'style_tags', 'created_by', 'created_at', 'image_url', 'image_thumb', 'image_page', 'image_credit', 'material', 'capacity_l'],
   Bags: ['id', 'schleper_id', 'model_id', 'nickname', 'notes', 'image_url', 'image_file_id', 'created_at', 'places', 'private', 'color', 'material', 'capacity_l', 'open_to', 'condition', 'asking_usd', 'new_usd'],
@@ -34,7 +34,7 @@ const COLS = {
   OutpostNotes: ['id', 'outpost_id', 'schleper_id', 'body', 'created_at'],
 };
 // Columns that never leave the server.
-const PRIVATE = { Schlepers: ['google_sub', 'email'], StudioShots: ['image_file_id'], Bags: ['image_file_id'], Moments: ['image_file_id'], Repairs: ['image_file_id'] };
+const PRIVATE = { Schlepers: ['google_sub', 'email', 'banned'], StudioShots: ['image_file_id'], Bags: ['image_file_id'], Moments: ['image_file_id'], Repairs: ['image_file_id'] };
 
 function doGet() { return json_(handle_({ action: 'world' })); }
 let WITH_SAMPLES_ = true;
@@ -158,6 +158,24 @@ function saveImage_(dataUrl, name) {
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { url: 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1000', id: file.getId() };
 }
+// Speed limits per account. Votes are counted in the cache by the hour; the rest by what was added in the last 24 hours.
+function overLimit_(me, action) {
+  if (!me) return '';
+  const st = config_().settings, lim = function (k) { return Math.max(0, Number(st[k]) || 0); };
+  const recent = function (names) { const since = Date.now() - 864e5; let n = 0; names.forEach(function (name) { rows_(name).forEach(function (r) { if (r.schleper_id === me.id && new Date(r.created_at).getTime() > since) n++; }); }); return n; };
+  if (action === 'vote') {
+    const max = lim('limit_votes_hour'); if (!max) return '';
+    const cache = CacheService.getScriptCache(), key = 'rl_v_' + me.id + '_' + Math.floor(Date.now() / 36e5), n = Number(cache.get(key) || 0);
+    if (n >= max) return 'That’s a lot of votes in one hour. Try again a little later.';
+    cache.put(key, String(n + 1), 3600);
+    return '';
+  }
+  const rule = { addBag: ['limit_bags_day', ['Bags', 'StudioShots'], 'bags'], addStudioShot: ['limit_bags_day', ['Bags', 'StudioShots'], 'bags'], addSchlep: ['limit_schleps_day', ['Schleps'], 'schleps'],
+    addOutpost: ['limit_outposts_day', ['Outposts', 'OutpostNotes'], 'outposts and notes'], addOutpostNote: ['limit_outposts_day', ['Outposts', 'OutpostNotes'], 'outposts and notes'] }[action];
+  if (!rule) return '';
+  const max = lim(rule[0]);
+  return max && recent(rule[1]) >= max ? 'You’ve added ' + max + ' ' + rule[2] + ' in the last day, which is the limit. Try again tomorrow.' : '';
+}
 // Site admins (script property ADMIN_EMAILS, comma separated) can replace or remove a studio shot.
 function admin_(me) {
   const list = String(PropertiesService.getScriptProperties().getProperty('ADMIN_EMAILS') || '').toLowerCase().split(/[\s,]+/).filter(String);
@@ -177,6 +195,26 @@ function world_(meId, signedIn) {
       return o;
     });
   });
+  // Suspended accounts (marked as bots by an admin) vanish for everyone else, with everything they made.
+  // An admin still sees them, flagged, so the mark can be undone. Their votes never count.
+  const all = rows_('Schlepers'), isAdmin = !!meId && admin_(all.filter(function (x) { return x.id === meId; })[0]);
+  const banned = {}; all.forEach(function (x) { if (isPriv_(x.banned)) banned[x.id] = 1; });
+  if (isAdmin) w.schlepers.forEach(function (x) { if (banned[x.id]) x.banned = true; });
+  else if (Object.keys(banned).length) {
+    const gone = function (id) { return !banned[id]; };
+    const outGone = {}; w.outposts.forEach(function (o) { if (banned[o.schleper_id]) outGone[o.id] = 1; });
+    w.schlepers = w.schlepers.filter(function (x) { return gone(x.id); });
+    ['bags', 'schleps', 'repairs', 'outposts', 'studioshots'].forEach(function (k) { w[k] = w[k].filter(function (r) { return gone(r.schleper_id); }); });
+    w.outpostnotes = w.outpostnotes.filter(function (n) { return gone(n.schleper_id) && !outGone[n.outpost_id]; });
+    w.follows = w.follows.filter(function (f) { return gone(f.follower_id) && gone(f.followee_id); });
+    w.dealratings = w.dealratings.filter(function (r) { return gone(r.rater_id) && gone(r.ratee_id); });
+    const live = {}; w.schleps.forEach(function (x) { live[x.id] = 1; });
+    w.moments = w.moments.filter(function (m) { return live[m.schlep_id]; });
+  }
+  // A vote counts once the voter has some real activity of their own: bags + schleps, private ones included.
+  const minAct = Number(config_().settings.vote_min_activity) || 0, activity = {};
+  if (minAct > 0) ['Bags', 'Schleps'].forEach(function (name) { rows_(name).forEach(function (r) { activity[r.schleper_id] = (activity[r.schleper_id] || 0) + 1; }); });
+  const counts = function (id) { return !banned[id] && (minAct <= 0 || (activity[id] || 0) >= minAct); };
   // Private schleps and bags are seen only by their owner, along with their pins, repairs and votes.
   const hidden = {};
   w.bags = w.bags.filter(function (b) { const h = isPriv_(b.private) && b.schleper_id !== meId; if (h) hidden['bag:' + b.id] = 1; return !h; });
@@ -188,7 +226,7 @@ function world_(meId, signedIn) {
   rows_('Votes').forEach(function (v) {
     const k = v.target_type + ':' + v.target_id;
     if (hidden[k]) return;
-    w.scores[k] = (w.scores[k] || 0) + Number(v.value);
+    if (counts(v.schleper_id)) w.scores[k] = (w.scores[k] || 0) + Number(v.value);
     if (meId && v.schleper_id === meId) w.myVotes[k] = Number(v.value);
   });
   // Deals and their messages are seen only by the two parties.
@@ -200,7 +238,7 @@ function world_(meId, signedIn) {
   const mineDeals = {}; w.deals.forEach(function (d) { mineDeals[d.id] = 1; });
   w.dealmessages = !meId ? [] : rows_('DealMessages').filter(function (m) { return mineDeals[m.deal_id]; }).map(function (m) { const o = {}; COLS.DealMessages.forEach(function (c) { o[c] = m[c]; }); return o; });
   w.me = meId || null; w.signedIn = !!signedIn;
-  w.admin = !!meId && admin_(rows_('Schlepers').filter(function (x) { return x.id === meId; })[0]);
+  w.admin = isAdmin; w.voteCounts = !!meId && counts(meId);
   const cfg = config_();
   w.config = cfg.public;
   if (cfg.settings.demo_mode && WITH_SAMPLES_) mergeDemo_(w);
@@ -211,7 +249,11 @@ function world_(meId, signedIn) {
 const DEFAULTS = { demo_mode: true, show_demo_switch: false, translation: true, place_search: true, leaderboard: true, repairs: true, product_photos: true,
   scheme: 'tron', tagline: '', announcement: '', cutout_model: 'isnet', cutout_bg_match: 22, cutout_edge: 40,
   // suggested used price = price new x wear % x life %; offers under lowball_pct of the asking price get a nudge
-  used_wear_pct: '90,75,60,45,30', used_life_pct: '100,95,85,65', lowball_pct: 70 };
+  used_wear_pct: '90,75,60,45,30', used_life_pct: '100,95,85,65', lowball_pct: 70,
+  // Keeping rankings honest. A vote or heart counts only once the voter has this many bags + schleps (0 = always).
+  vote_min_activity: 1,
+  // Per-account speed limits (0 = no limit).
+  limit_votes_hour: 60, limit_bags_day: 10, limit_schleps_day: 10, limit_outposts_day: 20 };
 const SCHEMES = ['tron', 'flight', 'canopy'];
 const OUTPOST_KINDS = ['shop', 'repair', 'storage'];
 // Bag details for the matrix. Colour is the schleper's own bag; material and capacity prefill from
@@ -392,6 +434,7 @@ function handle_(req) {
   const who = verify_(req.idToken);
   if (action === 'world') {
     const mine = mine_(rows_('Schlepers'), who);
+    if (mine && isPriv_(mine.banned)) return { ok: true, world: world_(null, false) }; // suspended: sees the site signed out
     return { ok: true, world: world_(mine && mine.id, !!who) };
   }
   if (!who) return { ok: false, error: 'Sign in first' };
@@ -404,6 +447,9 @@ function handle_(req) {
     if (me && who.sub && !me.google_sub) { me.google_sub = who.sub; update_('Schlepers', me); } // same email, now also signed in with Google
     if (!me && action !== 'saveProfile') return { ok: false, error: 'Set your home base first' };
     const fail = function (error) { return { ok: false, error: error }; };
+    if (me && isPriv_(me.banned)) return fail('This account is suspended');
+    const slow = overLimit_(me, action);
+    if (slow) return fail(slow);
 
     switch (action) {
       case 'saveProfile': {
@@ -714,6 +760,15 @@ function handle_(req) {
         const id = uid_('ss'), img = saveImage_(p.image_data, id);
         if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
         append_('StudioShots', { id: id, model_id: model.id, color: color, image_url: img.url, image_file_id: img.id, schleper_id: me.id, created_at: now_() });
+        break;
+      }
+      // Admin: mark an account as a bot (or undo it). See world_ for what that hides.
+      case 'setBanned': {
+        if (!admin_(me)) return fail('Only an admin can do that');
+        const target = schlepers.filter(function (x) { return x.id === p.schleper_id; })[0];
+        if (!target) return fail('That schlepper no longer exists');
+        if (target.id === me.id) return fail('You can’t suspend yourself');
+        target.banned = p.banned ? 'TRUE' : ''; update_('Schlepers', target);
         break;
       }
       case 'removeStudioShot': {

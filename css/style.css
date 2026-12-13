@@ -856,3 +856,4 @@ button.bp-color em { font-style: normal; color: var(--neon); margin-left: 2px; }
   .brandbox .wordmark > :not(.mark) { grid-column: 2; align-self: end; }
   .brandbox #tagline, .brandbox #boot-status { grid-column: 2; padding-left: 0; margin-top: 0; align-self: start; }
 }
+button.ban { border-color: #e0563f; color: #e0563f; } button.ban.on { background: #e0563f; color: var(--bg); }

@@ -627,6 +627,11 @@ function ago(d) {
   for (const [u, n] of [['year', 31536e3], ['month', 2592e3], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]]) if (Math.abs(s) >= n) return rtf.format(Math.round(s / n), u);
   return rtf.format(0, 'minute');
 }
+// A new account's votes are kept but only count once it has a bag or a schlep; say so once per visit.
+let hinted = false;
+function voteHint(ok) { if (ok && world.me && world.voteCounts === false && !hinted) { hinted = true; toast(t('Saved. Your votes start counting once you add a bag or log a schlep.')); } }
+// Admin only: mark an account as a bot. It disappears for everyone else, and its votes and points with it.
+const banBtn = (s) => (world.admin && s.id !== world.me && !SAMPLE.has(s.id) ? `<button class="small ban ${s.banned ? 'on' : ''}" data-act="set-banned" data-id="${esc(s.id)}" data-on="${s.banned ? '' : '1'}">${esc(s.banned ? t('Suspended · undo') : t('Mark as bot'))}</button>` : '');
 function followBtn(s) {
   const m = me();
   if (m && m.id === s.id) return '';
@@ -859,7 +864,7 @@ function renderDrawer() {
   const mine = world.me === s.id, bags = bagsOf(s.id), schleps = schlepsOf(s.id), total = schleps.reduce((n, x) => n + km(x), 0);
   let h = `<div class="profile-head"><button class="ghost close" data-act="close-drawer" aria-label="${esc(t('Close profile'))}">✕</button>${avatar(s)}<h2>${esc(s.display_name)}${s.sample ? ` <span class="chip sample">${esc(t('Sample'))}</span>` : ''}</h2><div class="mono">@${esc(s.handle)} · ${esc(t('home base'))} ${esc(s.home_city)}</div>${s.sample ? '' : levelBadge(s.id)}${s.bio ? `<p>${tx('schleper', s.id, 'bio', s.bio, s.id)}</p>` : ''}
     <div class="statline"><div><b>${bags.length}</b><span class="mono">${esc(t('bags'))}</span></div><div><b>${schleps.length}</b><span class="mono">${esc(t('schleps'))}</span></div><div><b>${fmtKm(total)}</b><span class="mono">km</span></div><div><b>${outpostsOf(s.id).length}</b><span class="mono">${esc(t('outposts'))}</span></div><div><b>${followers(s.id)}</b><span class="mono">${esc(t('followers'))}</span></div></div>
-    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${followBtn(s)}${mine ? `<button class="small" data-act="edit-profile">${esc(t('Edit profile'))}</button>` : ''}<button class="small" data-act="fly-home" data-id="${esc(s.id)}">${esc(t('Zoom to home'))}</button></div></div>`;
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${followBtn(s)}${banBtn(s)}${mine ? `<button class="small" data-act="edit-profile">${esc(t('Edit profile'))}</button>` : ''}<button class="small" data-act="fly-home" data-id="${esc(s.id)}">${esc(t('Zoom to home'))}</button></div></div>`;
 
   h += ratingBlock(s.id);
   if (mine) h += dealsSection();
@@ -2039,7 +2044,7 @@ document.addEventListener('click', async (e) => {
     case 'world': goWorld(); break;
     case 'noop': break;
     case 'toggle-notes': state.openNotes.has(d.id) ? state.openNotes.delete(d.id) : state.openNotes.add(d.id); render(); break;
-    case 'heart-note': if (needMe()) act('vote', { target_type: 'note', target_id: d.id, value: 1 }); break;
+    case 'heart-note': if (needMe()) act('vote', { target_type: 'note', target_id: d.id, value: 1 }).then(voteHint); break;
     case 'delete-note': if (confirm(t('Delete your note?'))) act('deleteOutpostNote', { id: d.id }, t('Note deleted')); break;
     case 'note-fmt': {
       const ta = document.querySelector(`.note-input[data-id="${CSS.escape(d.id)}"]`); if (!ta) break;
@@ -2107,7 +2112,7 @@ document.addEventListener('click', async (e) => {
     case 'open-matrix': if (!mx.open) openMatrix(); break;
     case 'view-globe': if (mx.open) closeMatrix(); break;
     case 'bp-color': bp.color = d.k; openBagProfile(bp.id, true); break;
-    case 'heart-photo': if (needMe()) act('vote', { target_type: 'photo', target_id: d.id, value: 1 }).then(() => { if (isBagProfile()) openBagProfile(bp.id, true); }); break;
+    case 'heart-photo': if (needMe()) act('vote', { target_type: 'photo', target_id: d.id, value: 1 }).then((ok) => { if (isBagProfile()) openBagProfile(bp.id, true); voteHint(ok); }); break;
     case 'studio-add': if (needMe()) openStudioForm(d.id, d.color); break;
     case 'studio-remove': if (confirm(t('Remove this studio shot?'))) act('removeStudioShot', { id: d.id }, t('Studio shot removed')).then(() => { if (isBagProfile()) openBagProfile(bp.id, true); }); break;
     case 'bp-person': $('#modal').close(); closeMatrix(); select(d.id); break;
@@ -2130,8 +2135,9 @@ document.addEventListener('click', async (e) => {
     case 'fly-city': globe.flyTo([+d.lng, +d.lat], globe.baseScale * 6, 1500); break;
     case 'filter': state.filter = state.filter && state.filter.t === d.t && state.filter.v === d.v ? null : { t: d.t, v: d.v }; state.sel = state.hot = null; if (state.flat) leaveFlat(globe.center(), 3); render(); if (state.filter) { const pts = world.schlepers.filter((s) => matches(s.id, state.filter)).map((s) => [s.home_lng, s.home_lat]); globe.fit(pts); toast(t('{n} schleppers carry {what}', { n: pts.length, what: filterLabel(state.filter) })); } break;
     case 'clear-filter': state.filter = null; render(); break;
-    case 'vote': e.stopPropagation(); if (needMe()) act('vote', { target_type: d.type, target_id: d.id, value: +d.v }); break;
+    case 'vote': e.stopPropagation(); if (needMe()) act('vote', { target_type: d.type, target_id: d.id, value: +d.v }).then(voteHint); break;
     case 'follow': e.stopPropagation(); if (needMe()) act('follow', { followee_id: d.id }); break;
+    case 'set-banned': e.stopPropagation(); if (!d.on || confirm(t('Suspend this account? It disappears for everyone else, along with its bags, schleps, votes and points.'))) act('setBanned', { schleper_id: d.id, banned: !!d.on }, d.on ? t('Account suspended') : t('Account restored')); break;
     case 'delete-bag': if (confirm(t('Remove this bag from your trunk?'))) act('deleteBag', { id: d.id }, t('Bag removed')); break;
     case 'edit-schlep': e.stopPropagation(); openSchlepForm(d.id); break;
     case 'delete-schlep': e.stopPropagation(); if (confirm(t('Delete this schlep and everything attached to it?'))) { state.hot = null; act('deleteSchlep', { id: d.id }, t('Schlep deleted')); } break;
