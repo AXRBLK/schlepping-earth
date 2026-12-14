@@ -1042,11 +1042,14 @@ function layoutMatrix(list) {
   const keep = new Set(ns.map((n) => n.d.m.id));
   space.querySelectorAll('.mb').forEach((el) => { if (!keep.has(el.dataset.k)) { el.classList.add('gone'); setTimeout(() => el.remove(), 300); } });
   mx.nodes = ns.map((n) => {
-    const x = n.d, bg = x.bags.find((q) => safeImg(q.image_url)) || x.bags[0], old = prev.get(x.m.id);
+    // The bag that pictures this model: one in a colour that has a studio shot, else one with a photo, else any.
+    const x = n.d, bg = x.bags.find((q) => shotFor(q.model_id, q.color)) || x.bags.find((q) => safeImg(q.image_url)) || x.bags[0], old = prev.get(x.m.id);
+    const inner = `<span class="mbi">${bagPic(bg)}<span class="mb-name">${esc(bagName(bg))}</span></span>`;
     let el = space.querySelector(`.mb[data-k="${CSS.escape(x.m.id)}"]:not(.gone)`);
+    if (el && el._inner !== inner) { el.innerHTML = inner; el._inner = inner; } // a studio shot was added or changed since
     if (!el) {
       el = document.createElement('button'); el.className = 'mb new'; el.dataset.mx = 'pick'; el.dataset.k = x.m.id;
-      el.innerHTML = `<span class="mbi">${bagPic(bg)}<span class="mb-name">${esc(bagName(bg))}</span></span>`;
+      el.innerHTML = inner; el._inner = inner;
       space.appendChild(el); requestAnimationFrame(() => el.classList.remove('new'));
     }
     el.setAttribute('aria-label', `${bagName(bg)}: ${plural(x.carriers, '{n} schlepper', '{n} schleppers')}`);
@@ -1196,8 +1199,13 @@ function openStudioForm(modelId, color) {
   async (f) => {
     if (busy) return t('Still working on the photo…');
     if (!photo) return t('Add a photo');
-    await call('addStudioShot', { model_id: modelId, color: f.color.value, image_data: photo });
-    bp.id = modelId; bp.color = f.color.value; render(); toast(t('Studio shot added'));
+    // Same pixel-build as saving a bag, so the wait (upload and filing) visibly has something going on.
+    const anim = startPixelSave(dlg, { image: photo, glyph: glyphFor(m.category || ''), label: t('SAVING') });
+    dlg.dataset.saving = '1';
+    try { await call('addStudioShot', { model_id: modelId, color: f.color.value, image_data: photo }); await anim.finish(); }
+    catch (e) { anim.fail(); throw e; }
+    finally { delete dlg.dataset.saving; }
+    bp.id = modelId; bp.color = f.color.value; render(); if (mx.open) renderMatrix(); toast(t('Studio shot added'));
     setTimeout(() => openBagProfile(modelId, true), 0);
   }, { admin: replacing });
   const take = async (file) => {
@@ -1321,7 +1329,7 @@ async function act(action, payload, okMsg) {
 // Admin-only confirmation, in the site's own dialog with the "Admin mode" band.
 function adminConfirm(title, body, label, run, after) {
   const dlg = $('#modal'); if (dlg.open) dlg.close();
-  const form = openForm(`<h2>${esc(title)}</h2><p class="note">${esc(body)}</p>`, async () => { await run(); render(); if (after) setTimeout(after, 0); }, { admin: true });
+  const form = openForm(`<h2>${esc(title)}</h2><p class="note">${esc(body)}</p>`, async () => { await run(); render(); if (mx.open) renderMatrix(); if (after) setTimeout(after, 0); }, { admin: true });
   $('button[type=submit]', form).textContent = label;
 }
 function needMe() {
