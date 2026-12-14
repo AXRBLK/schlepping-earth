@@ -158,9 +158,9 @@ function saveImage_(dataUrl, name) {
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { url: 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1000', id: file.getId() };
 }
-// Speed limits per account. Votes are counted in the cache by the hour; the rest by what was added in the last 24 hours.
+// Speed limits per account (admins are exempt). Votes are counted in the cache by the hour; the rest by what was added in the last 24 hours.
 function overLimit_(me, action) {
-  if (!me) return '';
+  if (!me || admin_(me)) return ''; // admins have no limits
   const st = config_().settings, lim = function (k) { return Math.max(0, Number(st[k]) || 0); };
   const recent = function (names) { const since = Date.now() - 864e5; let n = 0; names.forEach(function (name) { rows_(name).forEach(function (r) { if (r.schleper_id === me.id && new Date(r.created_at).getTime() > since) n++; }); }); return n; };
   if (action === 'vote') {
