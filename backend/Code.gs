@@ -148,13 +148,43 @@ function tags_(v) {
 }
 
 /* ---------- images: data URL in, public Drive thumbnail URL out ---------- */
-function saveImage_(dataUrl, name) {
+// Does this PNG or WebP carry transparency? A cutout always does; a plain photo (JPEG, or an opaque WebP) doesn't.
+function hasAlpha_(mime, bytes) {
+  const u = function (i) { return bytes[i] & 255; }, cc = function (i) { return String.fromCharCode(u(i), u(i + 1), u(i + 2), u(i + 3)); };
+  if (bytes.length < 30) return false;
+  if (mime === 'image/png') return u(25) === 6 || u(25) === 4; // colour type: RGBA or grey + alpha
+  if (mime === 'image/webp') {
+    if (cc(12) === 'VP8X') return (u(20) & 0x10) !== 0;        // extended format: the alpha flag
+    if (cc(12) === 'VP8L') return ((u(24) >> 4) & 1) === 1;    // lossless: the alpha_is_used bit
+  }
+  return false;
+}
+// Readable Drive names: what the picture is of, then the row id it belongs to, e.g.
+//   studio_porter-yoshida-co_tanker-daypack_black_ss_3ae27b01adf5.webp
+//   bag_goruck_gr1-26l_tan_axrblk_bag_b24e618a1e14.webp
+function imageName_(kind, brand, model, color, handle, id) {
+  return [kind, slug_(brand || ''), slug_(model || ''), color || 'nocolour', handle ? slug_(handle) : '', id].filter(String).join('_').slice(0, 140);
+}
+function brandModel_(model) {
+  const b = model && rows_('Brands').filter(function (x) { return x.id === model.brand_id; })[0];
+  return { brand: b ? b.name : String((model && model.brand_id) || '').replace(/^demo_br_/, ''), model: model ? model.name : '' };
+}
+// opts.cutout: this is a bag picture (a schlepper's bag photo or a studio shot). Those are only ever saved as
+// cutouts: transparent background, and small. opts.note is stored as the Drive file's description.
+const MAX_CUTOUT_BYTES = 400 * 1024;
+function saveImage_(dataUrl, name, opts) {
   if (!dataUrl) return { url: '', id: '' };
+  opts = opts || {};
   const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m) throw new Error('Unsupported image');
   const bytes = Utilities.base64Decode(m[2]);
   if (bytes.length > MAX_IMAGE_BYTES) throw new Error('Image is too large (3 MB max after processing)');
+  if (opts.cutout) {
+    if (!hasAlpha_(m[1], bytes)) throw new Error('Bag pictures are saved as cutouts only, and this one still has its background');
+    if (bytes.length > MAX_CUTOUT_BYTES) throw new Error('That bag picture is too large (400 KB max)');
+  }
   const file = DriveApp.getFolderById(IMAGE_FOLDER_ID).createFile(Utilities.newBlob(bytes, m[1], name + '.' + m[1].split('/')[1]));
+  if (opts.note) file.setDescription(opts.note);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { url: 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1000', id: file.getId() };
 }
@@ -178,6 +208,20 @@ function overLimit_(me, action) {
   if (!rule) return '';
   const max = lim(rule[0]);
   return max && recent(rule[1]) >= max ? 'You’ve added ' + max + ' ' + rule[2] + ' in the last day, which is the limit. Try again tomorrow.' : '';
+}
+// One-time tidy-up, run by hand from the Apps Script editor (choose renameBagImages, press Run): gives every
+// existing bag photo and studio shot in Drive its readable name and description. Safe to run again.
+function renameBagImages() {
+  const models = {}, people = {}; let n = 0;
+  rows_('Models').forEach(function (m) { models[m.id] = m; }); rows_('Schlepers').forEach(function (x) { people[x.id] = x; });
+  const label = function (modelId) { const m = models[modelId]; return m ? brandModel_(m) : { brand: '', model: String(modelId).replace(/^demo_md_/, '') }; };
+  const fix = function (fileId, name, note) { if (!fileId) return; try { const f = DriveApp.getFileById(fileId), ext = String(f.getName()).split('.').pop() || 'webp'; f.setName(name + '.' + ext); f.setDescription(note); n++; } catch (e) { /* file gone */ } };
+  rows_('Bags').forEach(function (b) { const l = label(b.model_id), who = people[b.schleper_id] || {}, col = bagDetails_(b).color;
+    fix(b.image_file_id, imageName_('bag', l.brand, l.model, col, who.handle, b.id), 'Bag photo · ' + l.brand + ' ' + l.model + (col ? ' · ' + col : '') + ' · @' + (who.handle || '') + ' · bag ' + b.id + ' · model ' + b.model_id); });
+  rows_('StudioShots').forEach(function (x) { const l = label(x.model_id);
+    fix(x.image_file_id, imageName_('studio', l.brand, l.model, x.color, '', x.id), 'Studio shot · ' + l.brand + ' ' + l.model + ' · ' + x.color + ' · model ' + x.model_id); });
+  Logger.log('Renamed ' + n + ' pictures');
+  return n;
 }
 // Site admins (script property ADMIN_EMAILS, comma separated) can replace or remove a studio shot.
 function admin_(me) {
@@ -503,7 +547,8 @@ function handle_(req) {
           if (changed) update_('Models', model);
         }
         if (p.photo_pick && model._row) setModelPhoto_(model, p.photo_pick, me.id, bn, mn);
-        const id = uid_('bag'), img = saveImage_(p.image_data, id);
+        const id = uid_('bag'), col = bagDetails_(p).color;
+        const img = saveImage_(p.image_data, imageName_('bag', bn, mn, col, me.handle, id), { cutout: true, note: 'Bag photo · ' + bn + ' ' + mn + (col ? ' · ' + col : '') + ' · @' + me.handle + ' · bag ' + id + ' · model ' + model.id });
         append_('Bags', { id: id, schleper_id: me.id, model_id: model.id, nickname: str_(p.nickname, 40), notes: str_(p.notes, 300), image_url: img.url, image_file_id: img.id, created_at: now_(), places: places_(p.places), private: p.private ? 'TRUE' : '', color: bagDetails_(p).color, material: bagDetails_(p).material, capacity_l: bagDetails_(p).capacity_l });
         break;
       }
@@ -772,7 +817,8 @@ function handle_(req) {
         if (!color) return fail('Pick the colour this photo shows');
         if (!p.image_data) return fail('Add a photo');
         const prev = rows_('StudioShots').filter(function (x) { return x.model_id === model.id && x.color === color; })[0];
-        const id = uid_('ss'), img = saveImage_(p.image_data, id);
+        const id = uid_('ss'), bm = brandModel_(model);
+        const img = saveImage_(p.image_data, imageName_('studio', bm.brand, bm.model, color, '', id), { cutout: true, note: 'Studio shot · ' + bm.brand + ' ' + bm.model + ' · ' + color + ' · model ' + model.id + ' · set by @' + me.handle });
         if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
         append_('StudioShots', { id: id, model_id: model.id, color: color, image_url: img.url, image_file_id: img.id, schleper_id: me.id, created_at: now_() });
         break;
@@ -786,7 +832,9 @@ function handle_(req) {
         const color = BAG_COLORS.indexOf(p.color) >= 0 ? p.color : '';
         if (!color) return fail('Pick the colour this photo shows');
         const id = uid_('ss'), src = DriveApp.getFileById(bag.image_file_id);
-        const copy = src.makeCopy(id + '.' + (String(src.getName()).split('.').pop() || 'webp'), DriveApp.getFolderById(IMAGE_FOLDER_ID));
+        const pm = rows_('Models').filter(function (x) { return x.id === bag.model_id; })[0], pbm = brandModel_(pm);
+        const copy = src.makeCopy(imageName_('studio', pbm.brand, pbm.model, color, '', id) + '.' + (String(src.getName()).split('.').pop() || 'webp'), DriveApp.getFolderById(IMAGE_FOLDER_ID));
+        copy.setDescription('Studio shot · ' + pbm.brand + ' ' + pbm.model + ' · ' + color + ' · model ' + bag.model_id + ' · from bag ' + bag.id + ' · promoted by @' + me.handle);
         copy.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
         const prev = rows_('StudioShots').filter(function (x) { return x.model_id === bag.model_id && x.color === color; })[0];
         if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
