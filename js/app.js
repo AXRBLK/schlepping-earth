@@ -442,8 +442,9 @@ function renderTop() {
   else if (state.signedIn) a.push(`<button class="primary" data-act="edit-profile">${esc(t('Set your home base'))}</button><button class="ghost" data-act="sign-out" title="${esc(t('Sign out'))}" aria-label="${esc(t('Sign out'))}">⏻</button>`);
   else a.push(`<button class="primary" data-act="sign-in">${esc(LOCAL ? t('Try it as a schlepper') : t('Sign in'))}</button>`);
   const toLight = state.theme === 'night', themeLabel = toLight ? t('Switch to light mode') : t('Switch to dark mode');
-  // The light/dark switch sits above the zoom controls, bottom right.
-  $('#theme-slot').innerHTML = `<button class="icon-btn" data-act="theme" title="${esc(themeLabel)}" aria-label="${esc(themeLabel)}">${toLight ? ICONS.sun : ICONS.moon}</button>`;
+  // The light/dark switch sits in the header, right of the sign-out (power) button.
+  a.push(`<button class="ghost theme-btn" data-act="theme" title="${esc(themeLabel)}" aria-label="${esc(themeLabel)}">${toLight ? ICONS.sun : ICONS.moon}</button>`);
+  $('#theme-slot').innerHTML = '';
   if (cfg().translation) a.push(langButton());
   $('#actions').innerHTML = a.join('');
   // Log schlep and Add bag sit on their own row, right under the language button.
@@ -1185,8 +1186,9 @@ function openBagProfile(modelId, keep = false) {
 function openStudioForm(modelId, color) {
   const m = M.get(modelId); if (!m) return;
   const br = B.get(m.brand_id) || {}, dlg = $('#modal'); let photo = null, busy = false;
+  const replacing = !!shotFor(modelId, color); // only an admin gets here with a shot already in place
   if (dlg.open) dlg.close();
-  const form = openForm(`<h2>${esc(t('Add a studio shot'))}</h2>
+  const form = openForm(`<h2>${esc(replacing ? t('Replace the studio shot') : t('Add a studio shot'))}</h2>
     <p class="note">${esc(t('This becomes the picture of the {bag} for everyone, so make it a clean one: the whole bag, front on, on a plain backdrop, nothing else in the frame.', { bag: `${br.name || ''} ${m.name}`.trim() }))}</p>
     <label>${esc(t('Colour in the photo'))}<select name="color">${BAG_COLORS.map((c) => `<option value="${c}" ${c === color ? 'selected' : ''}>${esc(t(c))}</option>`).join('')}</select></label>
     <label>${esc(t('Photo'))}<input type="file" name="photo" accept="image/*"></label>
@@ -1197,12 +1199,18 @@ function openStudioForm(modelId, color) {
     await call('addStudioShot', { model_id: modelId, color: f.color.value, image_data: photo });
     bp.id = modelId; bp.color = f.color.value; render(); toast(t('Studio shot added'));
     setTimeout(() => openBagProfile(modelId, true), 0);
-  });
+  }, { admin: replacing });
   const take = async (file) => {
     const box = $('.preview', form); if (!file || busy) return;
-    busy = true; box.innerHTML = `<span class="note">${esc(t('Looks great, sprucing it up a bit…'))}</span>`;
-    try { const r = await prepareBagPhoto(file, { cutout: true, model: cfg().cutout_model, bgMatch: cfg().cutout_bg_match, edge: cfg().cutout_edge }); photo = r.dataUrl; box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">${r.error ? `<span class="note">${esc(t('Using your photo as it is.'))}</span>` : ''}`; }
-    catch (e) { photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+    busy = true; box.innerHTML = `<span class="note" id="photo-status">${esc(t('Looks great, sprucing it up a bit…'))}</span>`;
+    // Same scan-line progress as the add-bag form: their photo, swept in passes, with a percentage.
+    const status = $('#photo-status', form), line = t('Looks great, sprucing it up a bit…');
+    const loop = startScanLoop(box, file, (pct) => { status.textContent = `${line} ${pct}%`; });
+    try {
+      const r = await prepareBagPhoto(file, { cutout: true, model: cfg().cutout_model, bgMatch: cfg().cutout_bg_match, edge: cfg().cutout_edge, onProgress: (p) => loop && loop.setProgress(p) });
+      if (loop) await loop.finish();
+      photo = r.dataUrl; box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">${r.error ? `<span class="note">${esc(t('Using your photo as it is.'))}</span>` : ''}`;
+    } catch (e) { if (loop) loop.stop(); photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
     busy = false;
   };
   form.photo.addEventListener('change', () => take(form.photo.files[0]));
@@ -1310,6 +1318,12 @@ async function act(action, payload, okMsg) {
   try { await call(action, payload); state.signedIn = !!world.signedIn; adoptProfileLang(); render(); if (okMsg) toast(okMsg); return true; }
   catch (e) { toast(e.message); if (/sign in/i.test(e.message)) { setToken(null); state.signedIn = false; renderTop(); } return false; }
 }
+// Admin-only confirmation, in the site's own dialog with the "Admin mode" band.
+function adminConfirm(title, body, label, run, after) {
+  const dlg = $('#modal'); if (dlg.open) dlg.close();
+  const form = openForm(`<h2>${esc(title)}</h2><p class="note">${esc(body)}</p>`, async () => { await run(); render(); if (after) setTimeout(after, 0); }, { admin: true });
+  $('button[type=submit]', form).textContent = label;
+}
 function needMe() {
   if (me()) return true;
   if (state.signedIn) openProfileForm(); else signIn();
@@ -1390,9 +1404,11 @@ async function signOut() {
 }
 
 /* ---------------- forms ---------------- */
-function openForm(html, onSubmit) {
+// opts.admin marks a form only an admin can reach: it gets an "Admin mode" band across the top.
+const ADMIN_BAR = () => `<div class="admin-bar mono" role="note">${esc(t('Admin mode'))}</div>`;
+function openForm(html, onSubmit, opts = {}) {
   const dlg = $('#modal');
-  dlg.innerHTML = `<form novalidate><button type="button" class="form-x" data-act="close-modal" aria-label="${esc(t('Cancel'))}" title="${esc(t('Cancel'))}">✕</button>${html}<div class="err" role="alert"></div><div class="btns"><button type="button" data-act="close-modal">${esc(t('Cancel'))}</button><button class="primary" type="submit">${esc(t('Save'))}</button></div></form>`;
+  dlg.innerHTML = `<form novalidate class="${opts.admin ? 'is-admin' : ''}">${opts.admin ? ADMIN_BAR() : ''}<button type="button" class="form-x" data-act="close-modal" aria-label="${esc(t('Cancel'))}" title="${esc(t('Cancel'))}">✕</button>${html}<div class="err" role="alert"></div><div class="btns"><button type="button" data-act="close-modal">${esc(t('Cancel'))}</button><button class="primary" type="submit">${esc(t('Save'))}</button></div></form>`;
   { const f0 = dlg.querySelector('form'), v = f0.querySelector('.vis-field'); if (v) wireVisibility(f0, v.dataset.what); }
   const form = $('form', dlg), err = $('.err', dlg);
   form.addEventListener('submit', async (e) => {
@@ -2131,7 +2147,10 @@ document.addEventListener('click', async (e) => {
     case 'bp-color': bp.color = d.k; openBagProfile(bp.id, true); break;
     case 'heart-photo': if (needMe()) act('vote', { target_type: 'photo', target_id: d.id, value: 1 }).then((ok) => { if (isBagProfile()) openBagProfile(bp.id, true); voteHint(ok); }); break;
     case 'studio-add': if (needMe()) openStudioForm(d.id, d.color); break;
-    case 'studio-remove': if (confirm(t('Remove this studio shot?'))) act('removeStudioShot', { id: d.id }, t('Studio shot removed')).then(() => { if (isBagProfile()) openBagProfile(bp.id, true); }); break;
+    case 'studio-remove': { const back = bp.id;
+      adminConfirm(t('Remove this studio shot?'), t('The bag goes back to its outline, or to another colour’s shot, until someone adds a new one.'), t('Remove'),
+        async () => { await call('removeStudioShot', { id: d.id }); toast(t('Studio shot removed')); }, () => openBagProfile(back, true));
+      break; }
     case 'bp-person': $('#modal').close(); closeMatrix(); select(d.id); break;
     case 'bp-schlep': { $('#modal').close(); closeMatrix(); const sc = world.schleps.find((q) => q.id === d.id); if (sc) select(sc.schleper_id, sc.id); break; }
     case 'bp-globe': { $('#modal').close(); closeMatrix(); state.filter = { t: 'model', v: d.id }; state.sel = state.hot = null; if (state.flat) leaveFlat(globe.center(), 3); render(); const pts = world.schlepers.filter((q) => matches(q.id, state.filter)).map((q) => [q.home_lng, q.home_lat]); globe.fit(pts); toast(t('{n} schleppers carry {what}', { n: pts.length, what: filterLabel(state.filter) })); break; }
@@ -2154,7 +2173,11 @@ document.addEventListener('click', async (e) => {
     case 'clear-filter': state.filter = null; render(); break;
     case 'vote': e.stopPropagation(); if (needMe()) act('vote', { target_type: d.type, target_id: d.id, value: +d.v }).then(voteHint); break;
     case 'follow': e.stopPropagation(); if (needMe()) act('follow', { followee_id: d.id }); break;
-    case 'set-banned': e.stopPropagation(); if (!d.on || confirm(t('Suspend this account? It disappears for everyone else, along with its bags, schleps, votes and points.'))) act('setBanned', { schleper_id: d.id, banned: !!d.on }, d.on ? t('Account suspended') : t('Account restored')); break;
+    case 'set-banned': { e.stopPropagation(); const who = S.get(d.id), on = !!d.on;
+      adminConfirm(on ? t('Suspend @{handle}?', { handle: who ? who.handle : '' }) : t('Restore @{handle}?', { handle: who ? who.handle : '' }),
+        on ? t('The account disappears for everyone else, along with its bags, schleps, votes and points, and it can no longer act. You can undo this.') : t('The account and everything it made become visible again, and its votes count once more.'),
+        on ? t('Suspend') : t('Restore'), async () => { await call('setBanned', { schleper_id: d.id, banned: on }); toast(on ? t('Account suspended') : t('Account restored')); });
+      break; }
     case 'delete-bag': if (confirm(t('Remove this bag from your trunk?'))) act('deleteBag', { id: d.id }, t('Bag removed')); break;
     case 'edit-schlep': e.stopPropagation(); openSchlepForm(d.id); break;
     case 'delete-schlep': e.stopPropagation(); if (confirm(t('Delete this schlep and everything attached to it?'))) { state.hot = null; act('deleteSchlep', { id: d.id }, t('Schlep deleted')); } break;

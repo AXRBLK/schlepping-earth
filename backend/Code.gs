@@ -242,6 +242,14 @@ function world_(meId, signedIn) {
   const cfg = config_();
   w.config = cfg.public;
   if (cfg.settings.demo_mode && WITH_SAMPLES_) mergeDemo_(w);
+  // A studio shot added to a sample-only model carries that model's sample id. Once a real schlepper adds the
+  // same bag, the model gets a real id: follow it there, so the shot isn't orphaned.
+  if (w.studioshots.some(function (x) { return /^demo_md_/.test(x.model_id); })) {
+    const have = {}, alias = {}, bname = {};
+    w.brands.forEach(function (b) { bname[b.id] = b.name; });
+    w.models.forEach(function (m) { have[m.id] = 1; alias['demo_md_' + slug_((bname[m.brand_id] || '') + ' ' + m.name)] = m.id; });
+    w.studioshots.forEach(function (x) { if (!have[x.model_id] && alias[x.model_id]) x.model_id = alias[x.model_id]; });
+  }
   return w;
 }
 
@@ -751,7 +759,9 @@ function handle_(req) {
       // Studio shots: any signed-in schlepper can add the first one for a model and colour. After that it stays put
       // so the bag looks the same everywhere; only an admin can replace or remove it.
       case 'addStudioShot': {
-        const model = rows_('Models').filter(function (m) { return m.id === p.model_id; })[0];
+        // The model may be a real one, or a sample-only one (Demo mode), which lives in the config sheet, not in Models.
+        const model = rows_('Models').filter(function (m) { return m.id === p.model_id; })[0]
+          || world_(me.id, true).models.filter(function (m) { return m.id === p.model_id; })[0];
         if (!model) return fail('That bag no longer exists');
         const color = BAG_COLORS.indexOf(p.color) >= 0 ? p.color : '';
         if (!color) return fail('Pick the colour this photo shows');
@@ -862,15 +872,23 @@ function newPreview_(modelId, color) {
   if (!config_().settings.product_photos) return none;
   const key = PropertiesService.getScriptProperties().getProperty('BRAVE_API_KEY');
   if (!key) return none;
-  const model = rows_('Models').filter(function (m) { return m.id === modelId; })[0];
-  if (!model) return none;
   color = BAG_COLORS.indexOf(color) >= 0 && color !== 'multi' ? color : '';
-  if (color && !rows_('Bags').some(function (b) { return b.model_id === model.id && b.color === color; })) color = '';
-  const brand = (rows_('Brands').filter(function (b) { return b.id === model.brand_id; })[0] || {}).name || '';
+  const cache = CacheService.getScriptCache(), idKey = 'newm_' + hash_(String(modelId) + '|' + color);
+  const quick = cache.get(idKey);
+  if (quick) return { ok: true, preview: JSON.parse(quick) };
+  // Real models are in the Models tab; sample-only ones (Demo mode) exist only in the merged world.
+  let model = rows_('Models').filter(function (m) { return m.id === modelId; })[0], brand = '', bags = null;
+  if (model) { brand = (rows_('Brands').filter(function (b) { return b.id === model.brand_id; })[0] || {}).name || ''; bags = rows_('Bags'); }
+  else if (/^demo_md_[a-z0-9-]+$/.test(String(modelId))) {
+    const w = world_(null, false); model = w.models.filter(function (m) { return m.id === modelId; })[0];
+    if (model) { brand = (w.brands.filter(function (b) { return b.id === model.brand_id; })[0] || {}).name || ''; bags = w.bags; }
+  }
+  if (!model) return none;
+  if (color && !bags.some(function (b) { return b.model_id === model.id && b.color === color; })) color = '';
   const q = (brand + ' ' + model.name + (color ? ' ' + color : '')).trim();
-  const cache = CacheService.getScriptCache(), ck = 'new_' + hash_(q.toLowerCase());
+  const ck = 'new_' + hash_(q.toLowerCase());
   const hit = cache.get(ck);
-  if (hit) return { ok: true, preview: JSON.parse(hit) };
+  if (hit) { cache.put(idKey, hit, 21600); return { ok: true, preview: JSON.parse(hit) }; }
   let preview = null;
   try {
     const res = UrlFetchApp.fetch('https://api.search.brave.com/res/v1/images/search?count=5&safesearch=strict&search_lang=en&q=' + encodeURIComponent(q + ' buy new'),
@@ -880,7 +898,8 @@ function newPreview_(modelId, color) {
       if (first) preview = { thumb: first.thumbnail.src, page: first.url, credit: str_(first.source || (first.meta_url && first.meta_url.netloc) || '', 60), title: str_(first.title, 120) };
     }
   } catch (e) { preview = null; }
-  cache.put(ck, JSON.stringify(preview), preview ? 21600 : 900); // a miss is retried sooner
+  const ttl = preview ? 21600 : 900; // a miss is retried sooner
+  cache.put(ck, JSON.stringify(preview), ttl); cache.put(idKey, JSON.stringify(preview), ttl);
   return { ok: true, preview: preview };
 }
 // Only a photo this schleper was just shown counts. Returns the model's photo fields, or null.

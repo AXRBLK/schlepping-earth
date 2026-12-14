@@ -878,3 +878,15 @@ button.ban { border-color: #e0563f; color: #e0563f; } button.ban.on { background
 html.matrix-open #quick-adds { visibility: visible; z-index: 46; }
 html.matrix-open #quick-adds > :not([data-act="add-bag"]) { display: none; }
 html.booting #quick-adds { visibility: hidden; }
+/* header light/dark switch */
+#actions .theme-btn { display: inline-grid; place-items: center; padding: 0 6px; height: 30px; align-self: center; }
+#actions .theme-btn .ico { width: 16px; height: 16px; }
+#theme-slot:empty { display: none; }
+/* matrix: the size switch sits at the lower right */
+@media (min-width: 901px) { #matrix .mx-top .mx-sizewrap { top: auto; right: 16px; bottom: 16px; } }
+/* "Admin mode" band above admin-only dialogs and pages */
+.admin-bar { background: #e0563f; color: #0b0b0b; font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; text-align: center; padding: 7px 12px; }
+dialog form.is-admin > .admin-bar { margin: -24px -24px 0; }
+dialog form.is-admin > .form-x { top: 44px; }
+dialog form.is-admin { border-top: 0; }
+body.cx > .admin-bar { position: sticky; top: 0; z-index: 6; }
