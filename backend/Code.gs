@@ -162,6 +162,9 @@ function saveImage_(dataUrl, name) {
 function overLimit_(me, action) {
   if (!me || admin_(me)) return ''; // admins have no limits
   const st = config_().settings, lim = function (k) { return Math.max(0, Number(st[k]) || 0); };
+  // Neither do established members: the limits are there to slow down brand-new accounts.
+  const days = lim('limit_exempt_days'), joined = new Date(me.created_at).getTime();
+  if (days > 0 && joined && Date.now() - joined > days * 864e5) return '';
   const recent = function (names) { const since = Date.now() - 864e5; let n = 0; names.forEach(function (name) { rows_(name).forEach(function (r) { if (r.schleper_id === me.id && new Date(r.created_at).getTime() > since) n++; }); }); return n; };
   if (action === 'vote') {
     const max = lim('limit_votes_hour'); if (!max) return '';
@@ -261,7 +264,9 @@ const DEFAULTS = { demo_mode: true, show_demo_switch: false, translation: true, 
   // Keeping rankings honest. A vote or heart counts only once the voter has this many bags + schleps (0 = always).
   vote_min_activity: 1,
   // Per-account speed limits (0 = no limit).
-  limit_votes_hour: 60, limit_bags_day: 10, limit_schleps_day: 10, limit_outposts_day: 20 };
+  limit_votes_hour: 60, limit_bags_day: 10, limit_schleps_day: 10, limit_outposts_day: 20,
+  // Accounts older than this many days are no longer speed-limited (0 = the limits always apply).
+  limit_exempt_days: 7 };
 const SCHEMES = ['tron', 'flight', 'canopy'];
 const OUTPOST_KINDS = ['shop', 'repair', 'storage'];
 // Bag details for the matrix. Colour is the schleper's own bag; material and capacity prefill from

@@ -34,7 +34,7 @@ export function setDemoMode(on) {
 export const DEFAULT_POINTS = { pin_verified: 100, pin_unverified: 10, new_country: 250, repair_with_photo: 150, repair_no_photo: 0,
   schlep_logged: 25, bag_added: 15, upvote_received: 5, per_100_km: 1, outpost_added: 20, outpost_note: 5 };
 export const DEFAULT_CONFIG = { demo_mode: true, show_demo_switch: true, translation: true, place_search: true, leaderboard: true, repairs: true, product_photos: true,
-  cutout_model: 'isnet', cutout_bg_match: 22, cutout_edge: 40, used_wear_pct: '90,75,60,45,30', used_life_pct: '100,95,85,65', lowball_pct: 70, vote_min_activity: 1, limit_votes_hour: 60, limit_bags_day: 10, limit_schleps_day: 10, limit_outposts_day: 20, scheme: 'tron', tagline: 'The whole world of schlepping', announcement: '', points: DEFAULT_POINTS,
+  cutout_model: 'isnet', cutout_bg_match: 22, cutout_edge: 40, used_wear_pct: '90,75,60,45,30', used_life_pct: '100,95,85,65', lowball_pct: 70, vote_min_activity: 1, limit_votes_hour: 60, limit_bags_day: 10, limit_schleps_day: 10, limit_outposts_day: 20, limit_exempt_days: 7, scheme: 'tron', tagline: 'The whole world of schlepping', announcement: '', points: DEFAULT_POINTS,
   levels: [{ name: 'Day Tripper', min: 0 }, { name: 'Weekender', min: 250 }, { name: 'Wanderer', min: 750 }, { name: 'Voyager', min: 2000 }, { name: 'Nomad', min: 5000 }, { name: 'Globetrotter', min: 12000 }, { name: 'Legend of the Trunk', min: 30000 }] };
 export const world = { schlepers: [], brands: [], models: [], bags: [], schleps: [], moments: [], follows: [], repairs: [], outposts: [], outpostnotes: [], deals: [], dealmessages: [], dealratings: [], scores: {}, myVotes: {}, me: null, config: DEFAULT_CONFIG };
 let idToken = null;
