@@ -85,6 +85,14 @@ function encode(c, alpha) {
   return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png');
 }
 
+// Share of a canvas that is see-through (0..1), sampled on a coarse grid.
+function clearShare(c) {
+  const w = Math.min(96, c.width), h = Math.min(96, c.height), t = document.createElement('canvas'); t.width = w; t.height = h;
+  const x = t.getContext('2d'); x.drawImage(c, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data; let n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 24) n++;
+  return n / (w * h);
+}
 /** @returns {Promise<{dataUrl:string, cut:boolean, error?:string}>} */
 export async function prepareBagPhoto(file, { cutout = true, onStatus = () => {}, onProgress = () => {}, model = 'isnet', bgMatch = 22, edge = 40 } = {}) {
   if (!/^image\//.test(file.type)) throw new Error('Choose an image file');
@@ -110,7 +118,11 @@ export async function prepareBagPhoto(file, { cutout = true, onStatus = () => {}
       const opts = { progress, model: ['isnet', 'isnet_fp16', 'isnet_quint8'].includes(model) ? model : 'isnet' };
       const run = async () => { try { return await removeBackground(src, { ...opts, proxyToWorker: true }); } catch (e) { return removeBackground(src, opts); } };
       const out = await Promise.race([run(), new Promise((_, rej) => setTimeout(() => rej(new Error('Background cleanup timed out')), 60000))]);
-      const cutCanvas = trim(toCanvas(refineCutoutImg(small, await loadBitmap(out), { bgMatch, edge }), 720));
+      const refined = toCanvas(refineCutoutImg(small, await loadBitmap(out), { bgMatch, edge }), 720);
+      // A result with (almost) nothing cleared isn't a cutout: the backdrop is still there. Measured before trimming,
+      // so a boxy bag that fills its own outline still passes.
+      if (clearShare(refined) < 0.04) throw new Error('The background could not be removed');
+      const cutCanvas = trim(refined);
       return { dataUrl: encode(cutCanvas, true), cut: true };
     } catch (e) {
       libPromise = null;

@@ -1184,6 +1184,8 @@ function openBagProfile(modelId, keep = false) {
     box.innerHTML = `<a class="bp-new-card" href="${esc(newUrl({ model_id: m.id, color: col }))}" target="_blank" rel="noopener sponsored" data-act="noop"><img src="${esc(pv.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span><b class="mono">${esc(t('Find it new'))} ↗</b><em>${esc(pv.credit ? t('First result: {source}', { source: pv.credit }) : t('First result'))}</em></span></a>`;
   });
 }
+// Only cutouts are saved as bag pictures. When the background can't be removed, the photo is not kept.
+const NO_CUT = () => t('We couldn’t cut the bag out of that photo, so it wasn’t added. Try again, or use a photo with a plainer backdrop.');
 // The studio shot is the one picture of a bag model in a colour that everyone sees.
 function openStudioForm(modelId, color) {
   const m = M.get(modelId); if (!m) return;
@@ -1216,7 +1218,8 @@ function openStudioForm(modelId, color) {
     try {
       const r = await prepareBagPhoto(file, { cutout: true, model: cfg().cutout_model, bgMatch: cfg().cutout_bg_match, edge: cfg().cutout_edge, onProgress: (p) => loop && loop.setProgress(p) });
       if (loop) await loop.finish();
-      photo = r.dataUrl; box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">${r.error ? `<span class="note">${esc(t('Using your photo as it is.'))}</span>` : ''}`;
+      if (!r.cut) throw new Error(NO_CUT());
+      photo = r.dataUrl; box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">`;
     } catch (e) { if (loop) loop.stop(); photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
     busy = false;
   };
@@ -1731,8 +1734,9 @@ function openBagForm() {
     try {
       const r = await prepareBagPhoto(file, { cutout: true, model: cfg().cutout_model, bgMatch: cfg().cutout_bg_match, edge: cfg().cutout_edge, onProgress: (p) => loop && loop.setProgress(p) });
       if (loop) await loop.finish();
+      if (!r.cut) throw new Error(NO_CUT());
       photo = r.dataUrl;
-      box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">${r.error ? `<span class="note">${esc(t('Using your photo as it is.'))}</span>` : ''}`;
+      box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">`;
     } catch (e) { if (loop) loop.stop(); photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
     busy = false;
   };
