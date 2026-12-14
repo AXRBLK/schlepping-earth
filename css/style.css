@@ -890,3 +890,8 @@ dialog form.is-admin > .admin-bar { margin: -24px -24px 0; }
 dialog form.is-admin > .form-x { top: 44px; }
 dialog form.is-admin { border-top: 0; }
 body.cx > .admin-bar { position: sticky; top: 0; z-index: 6; }
+/* lower-right controls (zoom on the globe, size switch in the matrix): more room from the corner, and the same spot for both */
+@media (min-width: 901px) {
+  .hud-right { margin-right: 14px; margin-bottom: 12px; }
+  #matrix .mx-top .mx-sizewrap { right: 28px; bottom: 24px; }
+}

@@ -263,23 +263,22 @@ window.__schlepImgFail = (img) => {
   if (next && img.src !== next) { img.src = next; img.dataset.thumb = ''; return; }
   const span = document.createElement('span'); span.innerHTML = glyphSvg(img.dataset.cat || ''); img.replaceWith(span.firstChild);
 };
-// Which picture stands for a bag. A studio shot (one per model and colour) is the default everywhere, so a bag
-// looks the same across the site. A schlepper's own photo is a community photo: it leads only on their own
-// trunk card (own = true) and in the bag profile's community section; elsewhere it is the last resort.
+// Which picture stands for a bag. A studio shot is the top photo everywhere: the one for this bag's colour if there
+// is one, else any studio shot of the model. Only when a model has none do other pictures show: a sample bag's
+// linked shop photo, the catalog picture, then the schlepper's own photo. Own photos otherwise live in the bag
+// profile's community section.
 const shotFor = (modelId, color) => (world.studioshots || []).find((x) => x.model_id === modelId && x.color === color && safeImg(x.image_url));
+const anyShot = (modelId) => (world.studioshots || []).find((x) => x.model_id === modelId && safeImg(x.image_url));
 const ownPhoto = (b) => (b.image_credit ? '' : safeImg(b.image_url));
-function bagPic(bag, withCredit = false, own = false) {
+function bagPic(bag, withCredit = false) {
   const m = M.get(bag.model_id) || {}, mine = ownPhoto(bag), attrs = `data-cat="${esc(m.category || '')}" onerror="__schlepImgFail(this)" alt="${esc(bagName(bag))}" loading="lazy" referrerpolicy="no-referrer"`;
   const credit = (x) => (withCredit && x.image_credit ? `<a class="credit" href="${esc(/^https?:\/\//.test(x.image_page || '') ? x.image_page : '#')}" target="_blank" rel="noopener noreferrer">${esc(t('photo: {source}', { source: x.image_credit }))}</a>` : '');
-  if (own && mine) return `<img src="${esc(mine)}" ${attrs}>`;
-  const shot = shotFor(bag.model_id, bag.color);
+  const shot = shotFor(bag.model_id, bag.color) || anyShot(bag.model_id);
   if (shot) return `<img class="studio" src="${esc(safeImg(shot.image_url))}" ${attrs}>`;
-  const shop = bag.image_credit ? safeImg(bag.image_url) : ''; // a sample bag's linked shop photo, already the right colour
+  const shop = bag.image_credit ? safeImg(bag.image_url) : ''; // a sample bag's linked shop photo
   if (shop) return `<img class="catalog" src="${esc(shop)}" ${attrs}>${credit(bag)}`;
   const cu = safeImg(m.image_url);
   if (cu) return `<img class="catalog" src="${esc(cu)}" data-thumb="${esc(safeImg(m.image_thumb))}" ${attrs}>${credit(m)}`;
-  const other = (world.studioshots || []).find((x) => x.model_id === bag.model_id && safeImg(x.image_url));
-  if (other) return `<img class="studio" src="${esc(safeImg(other.image_url))}" ${attrs}>`;
   if (mine) return `<img src="${esc(mine)}" ${attrs}>`;
   return `<span class="tinted" style="color:${tintOf(bag.color)}">${glyphSvg(m.category || '')}</span>`; // no photo: the outline, in the bag's colour
 }
@@ -875,7 +874,7 @@ function renderDrawer() {
   h += `<div class="section"><h3><span class="h-ico">${ICONS.bag}${esc(t('Trunk'))}</span>${mine ? `<button class="small primary ib" data-act="add-bag">${ibx(ICONS.bag, t('Add bag'))}</button>` : ''}</h3>`;
   h += bags.length ? `<div class="trunk">${bags.map((b, bi) => {
     const m = M.get(b.model_id), twins = world.bags.filter((x) => x.model_id === b.model_id && x.schleper_id !== s.id).length;
-    return `<div class="bag" data-bag="${esc(b.id)}">${bi < 6 ? `<span class="ring-dot" style="--rc:var(--ring-${bi + 1})" title="${esc(t('This bag’s ring around the home base'))}"></span>` : ''}<div class="pic">${bagPic(b, true, true)}</div><div><div class="title bagname">${mine && isPrivate(b) ? `<span class="lock" title="${esc(t('Private'))}">${LOCK}</span> ` : ''}${esc(bagName(b))}</div>${b.nickname ? `<div class="dim">“${esc(b.nickname)}”</div>` : ''}<div class="mono">${esc(catName(m ? m.category : ''))}</div></div>${modelChips(m)}
+    return `<div class="bag" data-bag="${esc(b.id)}">${bi < 6 ? `<span class="ring-dot" style="--rc:var(--ring-${bi + 1})" title="${esc(t('This bag’s ring around the home base'))}"></span>` : ''}<div class="pic">${bagPic(b, true)}</div><div><div class="title bagname">${mine && isPrivate(b) ? `<span class="lock" title="${esc(t('Private'))}">${LOCK}</span> ` : ''}${esc(bagName(b))}</div>${b.nickname ? `<div class="dim">“${esc(b.nickname)}”</div>` : ''}<div class="mono">${esc(catName(m ? m.category : ''))}</div></div>${modelChips(m)}
       ${bagSpecs(b)}${openBadge(b)}${askLine(b)}${condLine(b)}${mine && openTo(b) ? `<button class="ghost link cond-edit" data-act="edit-condition" data-id="${esc(b.id)}">${esc(t('Edit condition'))}</button>` : ''}
       <div class="mono bagstats">${(() => { const st = bagStats(b); return `${fmtKm(st.km)} km · ${st.pts} ${esc(t('pts'))}${st.repairs ? ' · ' + esc(plural(st.repairs, '{n} repair', '{n} repairs')) : ''}`; })()}</div>
       ${placesOf(b).length ? `<div class="places">${placesOf(b).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div>` : ''}
