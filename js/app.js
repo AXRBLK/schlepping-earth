@@ -966,11 +966,12 @@ function openMatrix() {
   let el = $('#matrix');
   if (!el) { el = document.createElement('div'); el.id = 'matrix'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t('Bag matrix')); document.body.appendChild(el); }
   el.hidden = false; document.documentElement.classList.add('matrix-open');
+  if (globe) globe.pause(true); // the matrix covers the globe: don't keep drawing it
   document.documentElement.style.setProperty('--top-h', ($('#top').getBoundingClientRect().bottom | 0) + 'px');
   renderMatrix(); renderViewToggle();
   requestAnimationFrame(() => el.classList.add('in'));
 }
-function closeMatrix() { mx.open = false; renderViewToggle(); const el = $('#matrix'); if (!el) return; el.classList.remove('in'); document.documentElement.classList.remove('matrix-open'); setTimeout(() => { if (!mx.open) el.hidden = true; }, 250); }
+function closeMatrix() { mx.open = false; if (globe && !state.flat) globe.pause(false); renderViewToggle(); const el = $('#matrix'); if (!el) return; el.classList.remove('in'); document.documentElement.classList.remove('matrix-open'); setTimeout(() => { if (!mx.open) el.hidden = true; }, 250); }
 function renderMatrix() {
   const el = $('#matrix'); if (!el) return;
   const all = matrixModels(); mx.total = all.length; const tagsAll = [...new Set(all.flatMap((x) => tagsOfModel(x.m)))].sort();
@@ -1080,22 +1081,28 @@ function rot3(v) {
   const x1 = v[0] * cl + v[2] * sl, z1 = -v[0] * sl + v[2] * cl, y2 = v[1] * cp - z1 * sp, z2 = v[1] * sp + z1 * cp;
   return [x1, y2, z2];
 }
-function startSpin() { if (mx.raf) return; mx.last = performance.now(); mx.raf = requestAnimationFrame(spinFrame); }
+function startSpin() { mx.movedAt = performance.now(); mx.drawn = false; if (mx.raf) return; mx.last = performance.now(); mx.raf = requestAnimationFrame(spinFrame); }
 function spinFrame(now) {
   mx.raf = 0;
   if (!mx.open || document.hidden) return;
   const space = $('#mx-space'), cv = space && space.querySelector('canvas.mx-sky'); if (!cv) return;
-  const dt = Math.min(0.05, (now - mx.last) / 1000); mx.last = now;
+  // Kept cheap: about 30 frames a second, and no work at all while it is held still (hover, an open dialog,
+  // the window in the background) once everything has settled into place.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, held = mx.hover || $('#modal').open || !document.hasFocus() || reduce, paused = held || mx.drag;
+  const settled = Math.abs(mx.Rt - mx.R) < 0.002 && now - (mx.movedAt || 0) > 1500;
+  if ((held && !mx.drag && settled && mx.drawn) || now - mx.last < 30) { mx.raf = requestAnimationFrame(spinFrame); return; }
+  const dt = Math.min(0.05, (now - mx.last) / 1000); mx.last = now; mx.drawn = true;
   const W = space.clientWidth, H = space.clientHeight, cx = W / 2, cy = H / 2;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, paused = mx.hover || mx.drag || $('#modal').open;
-  if (!paused && !reduce) mx.rot.lam += dt * 0.07;
+  if (!paused) mx.rot.lam += dt * 0.07;
   mx.R += (mx.Rt - mx.R) * Math.min(1, dt * 5);
   const R = (Math.min(W, H) / 2 - MX_MARGIN) * mx.R;
   for (const n of mx.nodes) { const k = Math.min(1, dt * 6); n.cur = norm3([n.cur[0] + (n.v[0] - n.cur[0]) * k, n.cur[1] + (n.v[1] - n.cur[1]) * k, n.cur[2] + (n.v[2] - n.cur[2]) * k]); n.curAng += (n.ang - n.curAng) * k; }
   // canvas: sphere outline, a few meridians and parallels, bridges, spokes
   const dpr = devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
-  const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), wire = css.getPropertyValue('--wire').trim(), fine = css.getPropertyValue('--wire-fine').trim();
+  // Theme colours are read once a second, not on every frame.
+  if (!mx.css || now - mx.cssAt > 1000) { const cs = getComputedStyle(document.documentElement), memo = new Map(); mx.css = { getPropertyValue: (k) => { if (!memo.has(k)) memo.set(k, cs.getPropertyValue(k)); return memo.get(k); } }; mx.cssAt = now; }
+  const g = cv.getContext('2d'), css = mx.css, wire = css.getPropertyValue('--wire').trim(), fine = css.getPropertyValue('--wire-fine').trim();
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   g.strokeStyle = wire; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
   g.strokeStyle = fine;
@@ -1118,14 +1125,21 @@ function spinFrame(now) {
   // bags: front ones full size and clickable, back ones small and faint
   for (const n of mx.nodes) {
     const p = n.p, depth = (p.z + 1) / 2, r = n.curAng * R * (0.55 + 0.45 * depth);
-    n.el.style.transform = `translate(${p.X - r}px, ${p.Y - r}px)`; n.el.style.width = n.el.style.height = r * 2 + 'px';
-    n.el.style.zIndex = String(Math.round(depth * 100)); n.el.classList.toggle('back', p.z < 0);
-    n.el.classList.toggle('edge-l', p.X < 110); n.el.classList.toggle('edge-r', p.X > W - 110);
+    // Sizes in whole pixels, and only written when they change: resizing forces layout, moving doesn't.
+    const d = Math.max(2, Math.round(r * 2)), z = Math.round(depth * 100), back = p.z < 0, el = n.el, st = el._st || (el._st = {});
+    el.style.transform = `translate(${(p.X - d / 2).toFixed(1)}px, ${(p.Y - d / 2).toFixed(1)}px)`;
+    if (st.d !== d) { el.style.width = el.style.height = d + 'px'; st.d = d; }
+    if (st.z !== z) { el.style.zIndex = String(z); st.z = z; }
+    if (st.back !== back) { el.classList.toggle('back', back); st.back = back; }
+    const eL = p.X < 110, eR = p.X > W - 110;
+    if (st.eL !== eL) { el.classList.toggle('edge-l', eL); st.eL = eL; }
+    if (st.eR !== eR) { el.classList.toggle('edge-r', eR); st.eR = eR; }
   }
   mx.raf = requestAnimationFrame(spinFrame);
 }
 // Picking only highlights the bag; nothing moves.
 function showPick() {
+  mx.movedAt = performance.now(); // the layout is about to move: keep drawing until it settles
   const space = $('#mx-space'); if (!space) return;
   space.querySelectorAll('.mb').forEach((el) => el.classList.toggle('picked', el.dataset.k === mx.pick));
 }
@@ -1309,10 +1323,10 @@ document.addEventListener('pointermove', (e) => {
   if (mx.drag) { mx.rot.lam = mx.drag.lam + (e.clientX - mx.drag.x) * 0.006; mx.rot.phi = Math.max(-1.2, Math.min(1.2, mx.drag.phi + (e.clientY - mx.drag.y) * 0.006)); }
   if (mx.open) mx.hover = !!(e.target.closest && e.target.closest('#mx-space .mb:not(.back), #mx-space .mx-cat:not(.back)'));
 });
-document.addEventListener('pointerup', () => { mx.drag = null; });
+document.addEventListener('pointerup', () => { if (mx.drag) mx.movedAt = performance.now(); mx.drag = null; });
 document.addEventListener('wheel', (e) => {
   if (!mx.open || !e.target.closest('#mx-space')) return;
-  e.preventDefault(); mx.rot.lam -= e.deltaX * 0.004; mx.rot.phi = Math.max(-1.2, Math.min(1.2, mx.rot.phi + e.deltaY * 0.003));
+  e.preventDefault(); mx.rot.lam -= e.deltaX * 0.004; mx.rot.phi = Math.max(-1.2, Math.min(1.2, mx.rot.phi + e.deltaY * 0.003)); mx.movedAt = performance.now();
 }, { passive: false });
 window.addEventListener('resize', () => { if (mx.open) renderMatrix(); });
 

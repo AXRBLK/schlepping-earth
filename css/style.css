@@ -594,7 +594,7 @@ html.booting #view-toggle { visibility: hidden; }
 .mx-sky { position: absolute; inset: 0; pointer-events: none; }
 #mx-space { cursor: grab; touch-action: none; }
 #mx-space:active { cursor: grabbing; }
-.mb { left: 0; top: 0; transition: opacity .3s ease !important; will-change: transform; }
+.mb { left: 0; top: 0; transition: opacity .3s ease !important; }
 .mb .mbi { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transition: transform .18s ease; }
 .mb:hover .mbi, .mb:focus-visible .mbi, .mb.picked .mbi { transform: scale(1.22); }
 .mb:hover, .mb:focus-visible, .mb.picked { transform: none; }
@@ -907,3 +907,7 @@ body.cx > .admin-bar { position: sticky; top: 0; z-index: 6; }
    blurred version could flicker while the browser was busy (cutting out a photo), flashing the globe through. */
 #matrix { background: var(--bg); backdrop-filter: none; }
 html.matrix-open #globe { visibility: hidden; }
+/* Lighter on the graphics card: no live blur behind panels and buttons (it is recomputed every time the globe
+   repaints behind them). Panels are a little more solid instead. */
+aside, #actions button, #view-toggle, .mx-card, .search input { backdrop-filter: none; }
+aside { background: color-mix(in srgb, var(--bg) 94%, transparent); }

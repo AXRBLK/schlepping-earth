@@ -28,7 +28,7 @@ export function createGlobe(canvas, opts = {}) {
 
   let W = 0, H = 0, CX = 0, CY = 0, refK = 200, dpr = 1, baseK = 200, k = 200, rot = [20, -18];
   let land = null, points = [], arcs = [], hoverId = null, theme = {};
-  let dirty = true, lastInput = 0, anim = null, arcT0 = performance.now(), running = true;
+  let dirty = true, lastInput = 0, lastSpin = 0, idleFrom = 0, anim = null, arcT0 = performance.now(), running = true;
   const maxZoom = () => (opts.maxZoom ? opts.maxZoom() : 7.5);
 
   const colorOf = (p) => (p.kind === 'home' ? theme.home : p.kind === 'pin' ? theme.pin : p.kind === 'outpost' ? theme.outpost : p.kind === 'bag' ? theme.bag : theme.route);
@@ -140,7 +140,10 @@ export function createGlobe(canvas, opts = {}) {
       dirty = true;
       if (u >= 1) { const done = anim.done; anim = null; emitZoom(); if (done) done(); }
     } else if (!reduceMotion && opts.autoRotate && opts.autoRotate() && now - lastInput > 5000 && k < baseK * 1.3) {
-      rot[0] += 0.035; dirty = true;
+      // Idle spin, kept cheap: the whole window is repainted each step, so it runs at about 20 steps a second
+      // (same turning speed), only while this window is in front, and rests after two minutes without input.
+      const idle = now - Math.max(lastInput, idleFrom);
+      if (idle < 120000 && document.hasFocus() && now - lastSpin >= 48) { rot[0] += 0.0021 * Math.min(100, now - (lastSpin || now - 48)); lastSpin = now; dirty = true; }
     }
     if (dirty) { dirty = false; draw(now); }
     requestAnimationFrame(frame);
@@ -227,10 +230,11 @@ export function createGlobe(canvas, opts = {}) {
     get scale() { return k; },
     resize,
     center,
-    pause(v) { const was = running; running = !v; if (!was && running) { dirty = true; requestAnimationFrame(frame); } },
+    pause(v) { const was = running; running = !v; if (!was && running) { dirty = true; lastSpin = 0; requestAnimationFrame(frame); } },
     redraw() { dirty = true; },
   };
 
+  window.addEventListener('focus', () => { idleFrom = performance.now(); lastSpin = 0; });
   readTheme(); resize(); requestAnimationFrame(frame);
   fetch(LAND_URL).then((r) => r.json()).then((topo) => { land = { type: 'MultiLineString', coordinates: topoArcsToLines(topo) }; dirty = true; })
     .catch(() => { /* no coastlines: the graticule globe still works */ });

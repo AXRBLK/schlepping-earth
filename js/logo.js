@@ -63,6 +63,8 @@ export function mountLogo(canvas) {
   hoverHost.addEventListener('blur', () => { target = 0; wake(); });
   const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   function draw(now) {
+    // About 30 frames a second is plenty for a small mark; while it morphs (hover) it runs at full rate.
+    if (t === target && now - last < 30) { raf = requestAnimationFrame(draw); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // spins gently; speeds up while it morphs
     if (!reduce) angle += dt * (0.9 + 5 * Math.sin(Math.PI * t));
