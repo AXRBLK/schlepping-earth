@@ -632,7 +632,7 @@ function ago(d) {
 let hinted = false;
 function voteHint(ok) { if (ok && world.me && world.voteCounts === false && !hinted) { hinted = true; toast(t('Saved. Your votes start counting once you add a bag or log a schlep.')); } }
 // Admin only: mark an account as a bot. It disappears for everyone else, and its votes and points with it.
-const banBtn = (s) => (world.admin && s.id !== world.me && !SAMPLE.has(s.id) ? `<button class="small ban ${s.banned ? 'on' : ''}" data-act="set-banned" data-id="${esc(s.id)}" data-on="${s.banned ? '' : '1'}">${esc(s.banned ? t('Suspended · undo') : t('Mark as bot'))}</button>` : '');
+const banBtn = (s) => (world.admin && s.id !== world.me && !SAMPLE.has(s.id) ? `<button class="small ban admin-act ${s.banned ? 'on' : ''}" data-act="set-banned" data-id="${esc(s.id)}" data-on="${s.banned ? '' : '1'}">${esc(s.banned ? t('Suspended · undo') : t('Mark as bot'))}</button>` : '');
 function followBtn(s) {
   const m = me();
   if (m && m.id === s.id) return '';
@@ -880,7 +880,7 @@ function renderDrawer() {
       ${placesOf(b).length ? `<div class="places">${placesOf(b).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div>` : ''}
       ${b.notes ? `<div class="dim">${tx('bag', b.id, 'notes', b.notes, s.id)}</div>` : ''}
       <div class="foot">${voteHtml('bag', b.id)}${interestBtn(b)}${findNew(b)}${twins ? `<button class="chip" data-act="filter" data-t="model" data-v="${esc(b.model_id)}">${esc(plural(twins, '{n} bag twin', '{n} bag twins'))}</button>` : ''}</div>
-      ${mine ? `<div class="foot">${privToggle('bag', b)}${openToggles(b)}<button class="small" data-act="edit-bag" data-id="${esc(b.id)}">+ ${esc(t('places'))}</button>${cfg().repairs ? `<button class="small" data-act="add-repair" data-id="${esc(b.id)}">+ ${esc(t('repair'))}</button>` : ''}${!b.image_url && m && !m.image_url && !m.sample && cfg().product_photos && !LOCAL ? `<button class="small" data-act="find-photo" data-id="${esc(b.id)}">+ ${esc(t('photo'))}</button>` : ''}<button class="small" data-act="tag-model" data-id="${esc(b.model_id)}">+ ${esc(t('tag'))}</button><button class="small" data-act="delete-bag" data-id="${esc(b.id)}" aria-label="${esc(t('Remove'))}">✕</button></div>` : ''}</div>`;
+      ${mine ? `<div class="foot">${privToggle('bag', b)}${openToggles(b)}<button class="small" data-act="edit-bag" data-id="${esc(b.id)}">+ ${esc(t('places'))}</button>${cfg().repairs ? `<button class="small" data-act="add-repair" data-id="${esc(b.id)}">+ ${esc(t('repair'))}</button>` : ''}${!b.image_url && m && !m.image_url && !m.sample && cfg().product_photos && !LOCAL ? `<button class="small" data-act="find-photo" data-id="${esc(b.id)}">+ ${esc(t('photo'))}</button>` : ''}<button class="small" data-act="tag-model" data-id="${esc(b.model_id)}">+ ${esc(t('tag'))}</button><button class="small" data-act="delete-bag" data-id="${esc(b.id)}" aria-label="${esc(t('Remove'))}">✕</button></div>` : world.admin && (SAMPLE.has(b.id) || LOCAL) ? `<div class="foot"><button class="small admin-act" data-act="delete-demo-bag" data-id="${esc(b.id)}">${esc(t('Delete sample bag'))}</button></div>` : ''}</div>`;
   }).join('')}</div>` : `<div class="dim">${esc(mine ? t('Your trunk is empty. Add the bag you travel with most.') : t('Nothing in this trunk yet.'))}</div>`;
   h += `</div>`;
 
@@ -1163,8 +1163,8 @@ function openBagProfile(modelId, keep = false, color = '') {
   const rep = x.bags.find((q) => q.color === col && q.image_credit) || { id: '', model_id: m.id, color: col };
   const photos = x.bags.filter((b) => ownPhoto(b)).map((b) => ({ b, s: S.get(b.schleper_id), h: score('photo', b.id) })).filter((q) => q.s).sort((a, b) => b.h - a.h);
   const studioLine = shot
-    ? `<div class="bp-studio mono"><span>${esc(t('Studio shot'))}${by ? ` · @${esc(by.handle)}` : ''}</span>${world.admin ? `<button class="ghost link" data-act="studio-add" data-id="${esc(m.id)}" data-color="${esc(col)}">${esc(t('Replace'))}</button><button class="ghost link" data-act="studio-remove" data-id="${esc(shot.id)}">${esc(t('Remove'))}</button>` : ''}</div>`
-    : `<button class="small bp-add-studio" data-act="studio-add" data-id="${esc(m.id)}" data-color="${esc(col)}">+ ${esc(col ? t('Add a {color} studio shot', { color: t(col) }) : t('Add a studio shot'))}</button>`;
+    ? `<div class="bp-studio mono"><span>${esc(t('Studio shot'))}${by ? ` · @${esc(by.handle)}` : ''}</span>${world.admin ? `<button class="admin-act" data-act="studio-add" data-id="${esc(m.id)}" data-color="${esc(col)}">${esc(t('Replace'))}</button><button class="admin-act" data-act="studio-remove" data-id="${esc(shot.id)}">${esc(t('Remove'))}</button>` : ''}</div>`
+    : world.admin ? `<button class="small bp-add-studio admin-act" data-act="studio-add" data-id="${esc(m.id)}" data-color="${esc(col)}">+ ${esc(col ? t('Add a {color} studio shot', { color: t(col) }) : t('Add a studio shot'))}</button>` : '';
   const ids = new Set(x.bags.map((b) => b.id));
   const trips = world.schleps.filter((sc) => !isPrivate(sc) && String(sc.bag_ids || '').split(',').some((id) => ids.has(id))).sort((a, b) => km(b) - km(a));
   const fixes = (world.repairs || []).filter((r) => ids.has(r.bag_id));
@@ -1178,11 +1178,11 @@ function openBagProfile(modelId, keep = false, color = '') {
     <div class="bp-head"><div class="bp-left"><div class="bp-pic" style="color:${tintOf(col || x.color)}">${bagPic(rep, true)}</div>${studioLine}<div class="bp-new" data-k="${esc(m.id + '|' + col)}">${findNew({ model_id: m.id, color: col })}</div></div>
       <div><div class="mono dim">${esc(br.name || '')}</div><h2 class="bagname">${esc(m.name)}</h2>
         <div class="mono dim">${esc(catName(m.category))}${mats.length ? ' · ' + mats.map((q) => esc(t(matName(q)))).join(', ') : ''}${caps.length ? ' · ' + (caps.length > 1 ? `${caps[0]}–${caps.at(-1)}L` : caps[0] + 'L') : ''}</div>
-        <div class="bp-colors">${colorList.map((c) => `<button class="bp-color ${c === col ? 'on' : ''}" data-act="bp-color" data-k="${esc(c)}" aria-pressed="${c === col}" title="${esc(shotFor(m.id, c) ? t('Has a studio shot') : t('No studio shot yet'))}"><i class="sw sm" style="--sw:${COLOR_HEX[c]}"></i>${esc(t(c))}${colors[c] > 1 ? ` ×${colors[c]}` : ''}${shotFor(m.id, c) ? '' : '<em aria-hidden="true">+</em>'}</button>`).join('')}</div>
+        <div class="bp-colors">${colorList.map((c) => `<button class="bp-color ${c === col ? 'on' : ''}" data-act="bp-color" data-k="${esc(c)}" aria-pressed="${c === col}" title="${esc(world.admin ? (shotFor(m.id, c) ? t('Has a studio shot') : t('No studio shot yet')) : t(c))}"><i class="sw sm" style="--sw:${COLOR_HEX[c]}"></i>${esc(t(c))}${colors[c] > 1 ? ` ×${colors[c]}` : ''}${shotFor(m.id, c) || !world.admin ? '' : '<em aria-hidden="true">+</em>'}</button>`).join('')}</div>
         ${tagsOfModel(m).length ? `<div class="chips">${tagsOfModel(m).map((g) => `<span class="chip">#${esc(g)}</span>`).join('')}</div>` : ''}</div></div>
     <div class="statline bp-stats"><div><b>${x.carriers}</b><span class="mono">${esc(t('carry it'))}</span></div><div><b>${fmtKm(x.km)}</b><span class="mono">km</span></div><div><b>${x.score.toLocaleString(langTag())}</b><span class="mono">${esc(t('score'))}</span></div><div><b>${trips.length}</b><span class="mono">${esc(t('schleps'))}</span></div><div><b>${fixes.length}</b><span class="mono">${esc(t('repairs'))}</span></div><div><b>${votes > 0 ? '+' : ''}${votes}</b><span class="mono">${esc(t('votes'))}</span></div></div>
     <div class="section"><h3><span>${esc(t('Community photos'))}</span></h3>${photos.length
-      ? `<div class="cp-grid">${photos.map(({ b, s: sp, h }, i) => { const on = myVote('photo', b.id) > 0, mineP = b.schleper_id === world.me, smp = SAMPLE.has(b.id); return `<figure class="cp"><div class="cp-pic"><img src="${esc(ownPhoto(b))}" alt="${esc(t('{who}’s {bag}', { who: '@' + sp.handle, bag: m.name }))}" loading="lazy" referrerpolicy="no-referrer">${i === 0 && h > 0 ? `<span class="cp-top mono">${esc(t('Top photo'))}</span>` : ''}</div><figcaption><button class="ghost link mono" data-act="bp-person" data-id="${esc(sp.id)}">@${esc(sp.handle)}</button>${b.color ? `<span class="mono dim"><i class="sw sm" style="--sw:${COLOR_HEX[b.color]}"></i>${esc(t(b.color))}</span>` : ''}<button class="heart ${on ? 'on' : ''}" data-act="heart-photo" data-id="${esc(b.id)}" aria-pressed="${on}" ${mineP ? 'disabled title="' + esc(t('Your photo')) + '"' : smp ? 'disabled title="' + esc(t('Sample, not votable')) + '"' : `aria-label="${esc(t('Heart this photo'))}"`}>${HEART}<span>${h}</span></button></figcaption>${world.admin ? `<button class="cp-promote mono" data-act="photo-promote" data-id="${esc(b.id)}">${esc(t('Make studio shot'))}</button>` : ''}</figure>`; }).join('')}</div><p class="note">${esc(t('From schleppers’ own trunks. Hearts decide the order.'))}</p>`
+      ? `<div class="cp-grid">${photos.map(({ b, s: sp, h }, i) => { const on = myVote('photo', b.id) > 0, mineP = b.schleper_id === world.me, smp = SAMPLE.has(b.id); return `<figure class="cp"><div class="cp-pic"><img src="${esc(ownPhoto(b))}" alt="${esc(t('{who}’s {bag}', { who: '@' + sp.handle, bag: m.name }))}" loading="lazy" referrerpolicy="no-referrer">${i === 0 && h > 0 ? `<span class="cp-top mono">${esc(t('Top photo'))}</span>` : ''}</div><figcaption><button class="ghost link mono" data-act="bp-person" data-id="${esc(sp.id)}">@${esc(sp.handle)}</button>${b.color ? `<span class="mono dim"><i class="sw sm" style="--sw:${COLOR_HEX[b.color]}"></i>${esc(t(b.color))}</span>` : ''}<button class="heart ${on ? 'on' : ''}" data-act="heart-photo" data-id="${esc(b.id)}" aria-pressed="${on}" ${mineP ? 'disabled title="' + esc(t('Your photo')) + '"' : smp ? 'disabled title="' + esc(t('Sample, not votable')) + '"' : `aria-label="${esc(t('Heart this photo'))}"`}>${HEART}<span>${h}</span></button></figcaption>${world.admin ? `<button class="cp-promote mono admin-act" data-act="photo-promote" data-id="${esc(b.id)}">${esc(t('Make studio shot'))}</button>` : ''}</figure>`; }).join('')}</div><p class="note">${esc(t('From schleppers’ own trunks. Hearts decide the order.'))}</p>`
       : `<p class="note">${esc(t('None yet. Add this bag to your trunk with your own photo and it shows up here.'))}</p>`}</div>
     ${places.length ? `<div class="section"><h3><span>${esc(t('Places it’s been'))}</span></h3><div class="places">${places.slice(0, 18).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div></div>` : ''}
     <div class="section"><h3><span>${esc(t('Who carries it'))}</span></h3>${people.map(({ b, s: sp, st }) => `<div class="row click" data-act="bp-person" data-id="${esc(sp.id)}">${avatar(sp)}<div class="body"><div class="title">${esc(sp.display_name)}</div><div class="mono">@${esc(sp.handle)} · ${esc(city(sp.home_city))}</div>${bagSpecs(b)}${openBadge(b)}${askLine(b)}${condLine(b)}</div><div class="pts"><b>${fmtKm(st.km)}</b><span class="mono">km</span></div></div>`).join('')}</div>
@@ -1215,6 +1215,7 @@ function openPromoteForm(bag) {
     setTimeout(() => openBagProfile(back, true), 0);
   }, { admin: true });
   $('button[type=submit]', form).textContent = t('Make studio shot');
+  backToBag(form, back);
 }
 // Only cutouts are saved as bag pictures. When the background can't be removed, the photo is not kept.
 const NO_CUT = () => t('We couldn’t cut the bag out of that photo, so it wasn’t added. Try again, or use a photo with a plainer backdrop.');
@@ -1240,7 +1241,8 @@ function openStudioForm(modelId, color) {
     finally { delete dlg.dataset.saving; }
     bp.id = modelId; bp.color = f.color.value; render(); if (mx.open) renderMatrix(); toast(t('Studio shot added'));
     setTimeout(() => openBagProfile(modelId, true), 0);
-  }, { admin: replacing });
+  }, { admin: true });
+  backToBag(form, modelId);
   const take = async (file) => {
     const box = $('.preview', form); if (!file || busy) return;
     busy = true; box.innerHTML = `<span class="note" id="photo-status">${esc(t('Looks great, sprucing it up a bit…'))}</span>`;
@@ -1360,11 +1362,18 @@ async function act(action, payload, okMsg) {
   try { await call(action, payload); state.signedIn = !!world.signedIn; adoptProfileLang(); render(); if (okMsg) toast(okMsg); return true; }
   catch (e) { toast(e.message); if (/sign in/i.test(e.message)) { setToken(null); state.signedIn = false; renderTop(); } return false; }
 }
+// A "Back to bag" button at the top of a form that was opened from a bag's profile.
+function backToBag(form, modelId) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost link back-btn mono'; b.textContent = '← ' + t('Back to bag');
+  b.addEventListener('click', () => { const dlg = $('#modal'); if (dlg.open) dlg.close(); openBagProfile(modelId, true); });
+  const h = form.querySelector('h2'); form.insertBefore(b, h);
+}
 // Admin-only confirmation, in the site's own dialog with the "Admin mode" band.
 function adminConfirm(title, body, label, run, after) {
   const dlg = $('#modal'); if (dlg.open) dlg.close();
   const form = openForm(`<h2>${esc(title)}</h2><p class="note">${esc(body)}</p>`, async () => { await run(); render(); if (mx.open) renderMatrix(); if (after) setTimeout(after, 0); }, { admin: true });
   $('button[type=submit]', form).textContent = label;
+  return form;
 }
 function needMe() {
   if (me()) return true;
@@ -2192,11 +2201,15 @@ document.addEventListener('click', async (e) => {
     case 'view-globe': if (mx.open) closeMatrix(); break;
     case 'bp-color': bp.color = d.k; openBagProfile(bp.id, true); break;
     case 'heart-photo': if (needMe()) act('vote', { target_type: 'photo', target_id: d.id, value: 1 }).then((ok) => { if (isBagProfile()) openBagProfile(bp.id, true); voteHint(ok); }); break;
-    case 'studio-add': if (needMe()) openStudioForm(d.id, d.color); break;
+    case 'studio-add': if (needMe() && world.admin) openStudioForm(d.id, d.color); break;
     case 'photo-promote': { const bag = world.bags.find((q) => q.id === d.id); if (bag) openPromoteForm(bag); break; }
+    case 'delete-demo-bag': { const bag = world.bags.find((q) => q.id === d.id); if (!bag) break;
+      adminConfirm(t('Delete this sample bag?'), t('“{bag}” is removed from the sample data for everyone, and taken off any sample schlep that carried it. This can’t be undone from here.', { bag: bagName(bag) }), t('Delete'),
+        async () => { await call('deleteDemoBag', { id: d.id }); toast(t('Sample bag deleted')); });
+      break; }
     case 'studio-remove': { const back = bp.id;
-      adminConfirm(t('Remove this studio shot?'), t('The bag goes back to its outline, or to another colour’s shot, until someone adds a new one.'), t('Remove'),
-        async () => { await call('removeStudioShot', { id: d.id }); toast(t('Studio shot removed')); }, () => openBagProfile(back, true));
+      backToBag(adminConfirm(t('Remove this studio shot?'), t('The bag goes back to its outline, or to another colour’s shot, until someone adds a new one.'), t('Remove'),
+        async () => { await call('removeStudioShot', { id: d.id }); toast(t('Studio shot removed')); }, () => openBagProfile(back, true)), back);
       break; }
     case 'bp-person': $('#modal').close(); closeMatrix(); select(d.id); break;
     case 'bp-schlep': { $('#modal').close(); closeMatrix(); const sc = world.schleps.find((q) => q.id === d.id); if (sc) select(sc.schleper_id, sc.id); break; }

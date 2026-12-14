@@ -487,6 +487,12 @@ function demoCall(action, p) {
       db.studioshots.push({ id: uid('ss'), model_id: model.id, color: p.color, image_url: p.image_data, schleper_id: demoMe, created_at: new Date().toISOString() });
       break;
     }
+    case 'deleteDemoBag': { // sandbox: every bag that isn't yours is a sample
+      if (!db.bags.some((b) => b.id === p.id && b.schleper_id !== demoMe)) return fail('That isn’t a sample bag');
+      db.bags = db.bags.filter((b) => b.id !== p.id);
+      db.schleps.forEach((x) => { if (x.bag_ids) x.bag_ids = String(x.bag_ids).split(',').map((q) => q.trim()).filter((q) => q && q !== p.id).join(','); });
+      break;
+    }
     case 'promotePhoto': {
       const bag = db.bags.find((b) => b.id === p.bag_id);
       if (!bag || !bag.image_url || bag.image_credit) return fail('That photo is no longer there');

@@ -911,3 +911,16 @@ html.matrix-open #globe { visibility: hidden; }
    repaints behind them). Panels are a little more solid instead. */
 aside, #actions button, #view-toggle, .mx-card, .search input { backdrop-filter: none; }
 aside { background: color-mix(in srgb, var(--bg) 94%, transparent); }
+/* Admin-only things are neon green: the band on admin dialogs and pages, and every admin-only button. */
+:root { --admin: #39ff14; --admin-ink: #06140a; }
+.admin-bar { background: var(--admin); color: var(--admin-ink); }
+dialog form.is-admin { background: color-mix(in srgb, var(--admin) 7%, var(--bg)); }
+dialog:has(form.is-admin) { border-color: var(--admin); }
+dialog form.is-admin button[type=submit] { background: var(--admin); border-color: var(--admin); color: var(--admin-ink); }
+button.admin-act, .bp-studio button.admin-act, .cp-promote.admin-act, button.ban.admin-act { background: var(--admin); border: 1px solid var(--admin); color: var(--admin-ink); font-weight: 600; }
+button.admin-act:hover, button.admin-act:focus-visible { background: color-mix(in srgb, var(--admin) 80%, #fff); color: var(--admin-ink); }
+.bp-studio button.admin-act { font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; cursor: pointer; }
+button.ban.admin-act.on { background: var(--admin-ink); color: var(--admin); }
+.back-btn { justify-self: start; padding: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.back-btn:hover, .back-btn:focus-visible { color: var(--ink); }
+body.cx { background: color-mix(in srgb, var(--admin) 7%, var(--bg)); } body.cx .ab-top { background: color-mix(in srgb, var(--admin) 7%, var(--bg)); }

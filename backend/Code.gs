@@ -761,9 +761,9 @@ function handle_(req) {
         else append_('Votes', { id: uid_('v'), schleper_id: me.id, target_type: p.target_type, target_id: str_(p.target_id, 40), value: value, created_at: now_() });
         break;
       }
-      // Studio shots: any signed-in schlepper can add the first one for a model and colour. After that it stays put
-      // so the bag looks the same everywhere; only an admin can replace or remove it.
+      // Studio shots are set by admins only: add, replace, remove, or promote a schlepper's own photo.
       case 'addStudioShot': {
+        if (!admin_(me)) return fail('Only an admin can set a studio shot');
         // The model may be a real one, or a sample-only one (Demo mode), which lives in the config sheet, not in Models.
         const model = rows_('Models').filter(function (m) { return m.id === p.model_id; })[0]
           || (/^demo_md_/.test(String(p.model_id)) && world_(me.id, true).models.filter(function (m) { return m.id === p.model_id; })[0]);
@@ -772,7 +772,6 @@ function handle_(req) {
         if (!color) return fail('Pick the colour this photo shows');
         if (!p.image_data) return fail('Add a photo');
         const prev = rows_('StudioShots').filter(function (x) { return x.model_id === model.id && x.color === color; })[0];
-        if (prev && !admin_(me)) return fail('That colour already has a studio shot');
         const id = uid_('ss'), img = saveImage_(p.image_data, id);
         if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
         append_('StudioShots', { id: id, model_id: model.id, color: color, image_url: img.url, image_file_id: img.id, schleper_id: me.id, created_at: now_() });
@@ -792,6 +791,27 @@ function handle_(req) {
         const prev = rows_('StudioShots').filter(function (x) { return x.model_id === bag.model_id && x.color === color; })[0];
         if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
         append_('StudioShots', { id: id, model_id: bag.model_id, color: color, image_url: 'https://lh3.googleusercontent.com/d/' + copy.getId() + '=w1000', image_file_id: copy.getId(), schleper_id: bag.schleper_id, created_at: now_() });
+        break;
+      }
+      // Admin: delete a sample bag. Sample data lives in the config sheet's Demo Bags tab, so the row is removed
+      // there, and the bag is taken off any sample schlep that listed it.
+      case 'deleteDemoBag': {
+        if (!admin_(me)) return fail('Only an admin can do that');
+        const book = SpreadsheetApp.openById(CONFIG_SHEET_ID), sh = book.getSheetByName('Demo Bags');
+        if (!sh) return fail('There is no Demo Bags tab in the config sheet');
+        const v = sh.getDataRange().getDisplayValues(), col = v[0].map(function (h) { return String(h).trim(); }).indexOf('id');
+        let rowAt = -1; for (let i = 1; i < v.length; i++) if (String(v[i][col]).trim() === String(p.id)) { rowAt = i + 1; break; }
+        if (col < 0 || rowAt < 0) return fail('That isn’t a sample bag');
+        sh.deleteRow(rowAt);
+        const ss = book.getSheetByName('Demo Schleps');
+        if (ss && ss.getLastRow() > 1) {
+          const sv = ss.getDataRange().getDisplayValues(), bc = sv[0].map(function (h) { return String(h).trim(); }).indexOf('bag_ids');
+          if (bc >= 0) for (let i = 1; i < sv.length; i++) {
+            const ids = String(sv[i][bc]).split(',').map(function (x) { return x.trim(); }).filter(String), kept = ids.filter(function (x) { return x !== String(p.id); });
+            if (kept.length !== ids.length) ss.getRange(i + 1, bc + 1).setValue(kept.join(','));
+          }
+        }
+        CacheService.getScriptCache().remove('config_v1'); cfg_ = null;
         break;
       }
       // Admin: mark an account as a bot (or undo it). See world_ for what that hides.
