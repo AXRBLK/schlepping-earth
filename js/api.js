@@ -76,6 +76,14 @@ export const getToken = () => idToken;
 // Translation calls answer with their own payload, not a world snapshot.
 // Both return null in demo mode, which has no Google backend to translate with.
 // UI text goes to Google Translate even in demo mode: it's stateless and touches no data.
+// First image result for a bag model in a colour, for the "Find it new" preview. Null when there is no live backend,
+// no search key, or nothing found. Answers are remembered for the visit.
+const previews = new Map();
+export function newPreview(model_id, color) {
+  const k = model_id + '|' + (color || '');
+  if (!previews.has(k)) previews.set(k, CAN_GO_LIVE ? remoteCall('newPreview', { model_id, color: color || '' }).then((r) => (r && r.preview) || null).catch(() => null) : Promise.resolve(null));
+  return previews.get(k);
+}
 export async function translateUi(lang, strings) {
   if (!CAN_GO_LIVE) return null;
   const r = await remoteCall('translateUi', { lang, strings });

@@ -1,5 +1,5 @@
 /* global d3, google */
-import { world, call, findBagPhotos, DEMO, CAN_GO_LIVE, setDemoMode, DEFAULT_CONFIG, DEFAULT_POINTS, fallbackToDemo, setToken, hasToken, demoSignIn, demoSignOut, resetDemo, isPrivate, OUTPOST_KINDS, PIN_CATEGORIES, DEMO_SWITCH_KEY, LOCAL, DEMO_FALLBACK, BAG_COLORS, MATERIALS, LINKISH, authCall, getToken } from './api.js';
+import { world, call, findBagPhotos, DEMO, CAN_GO_LIVE, setDemoMode, DEFAULT_CONFIG, DEFAULT_POINTS, fallbackToDemo, setToken, hasToken, demoSignIn, demoSignOut, resetDemo, isPrivate, OUTPOST_KINDS, PIN_CATEGORIES, DEMO_SWITCH_KEY, LOCAL, DEMO_FALLBACK, BAG_COLORS, MATERIALS, LINKISH, authCall, getToken, newPreview } from './api.js';
 import { createGlobe, zoomForScale } from './globe.js';
 import { createMap } from './map.js';
 import { prepareBagPhoto } from './cutout.js';
@@ -695,7 +695,9 @@ function suggestPrice(newUsd, c) {
 const usd = (n) => '$' + Number(n).toLocaleString(langTag());
 const askLine = (b) => (openTo(b) && openTo(b) !== 'trade' && b.asking_usd ? `<div class="ask mono"><b>${usd(b.asking_usd)}</b> ${esc(t('or best offer'))}</div>` : '');
 // "Available new": a shopping search for this exact bag. Plain links, so an affiliate script can convert them later.
-const findNew = (b) => { const m = M.get(b.model_id) || {}, br = B.get(m.brand_id) || {}; const q = `${br.name || ''} ${m.name || ''}`.trim(); return q ? `<a class="find-new mono" href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(q)}" target="_blank" rel="noopener sponsored" data-act="noop">${esc(t('Find it new'))} ↗</a>` : ''; };
+const newQuery = (b) => { const m = M.get(b.model_id) || {}, br = B.get(m.brand_id) || {}; return `${br.name || ''} ${m.name || ''}${b.color && b.color !== 'multi' ? ' ' + b.color : ''}`.trim(); };
+const newUrl = (b) => `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(newQuery(b))}`;
+const findNew = (b) => { const q = newQuery(b); return q ? `<a class="find-new mono" href="${esc(newUrl(b))}" target="_blank" rel="noopener sponsored" data-act="noop">${esc(t('Find it new'))} ↗</a>` : ''; };
 const PLAY_NICE = 'Schlepping.Earth only introduces schleppers. It doesn’t inspect bags, handle returns, or step in to settle disputes. Describe things honestly, pay what you agreed, ship when you said you would. Play nice.';
 function openConditionForm(bagId, openToValue) {
   const b = world.bags.find((x) => x.id === bagId); if (!b) return;
@@ -1153,7 +1155,7 @@ function openBagProfile(modelId, keep = false) {
   const dlg = $('#modal');
   dlg.innerHTML = `<div class="bagprof">
     <button class="ghost close" data-act="close-modal" aria-label="${esc(t('Close'))}">✕</button>
-    <div class="bp-head"><div class="bp-left"><div class="bp-pic" style="color:${tintOf(col || x.color)}">${bagPic(rep, true)}</div>${studioLine}</div>
+    <div class="bp-head"><div class="bp-left"><div class="bp-pic" style="color:${tintOf(col || x.color)}">${bagPic(rep, true)}</div>${studioLine}<div class="bp-new" data-k="${esc(m.id + '|' + col)}">${findNew({ model_id: m.id, color: col })}</div></div>
       <div><div class="mono dim">${esc(br.name || '')}</div><h2 class="bagname">${esc(m.name)}</h2>
         <div class="mono dim">${esc(catName(m.category))}${mats.length ? ' · ' + mats.map((q) => esc(t(matName(q)))).join(', ') : ''}${caps.length ? ' · ' + (caps.length > 1 ? `${caps[0]}–${caps.at(-1)}L` : caps[0] + 'L') : ''}</div>
         <div class="bp-colors">${colorList.map((c) => `<button class="bp-color ${c === col ? 'on' : ''}" data-act="bp-color" data-k="${esc(c)}" aria-pressed="${c === col}" title="${esc(shotFor(m.id, c) ? t('Has a studio shot') : t('No studio shot yet'))}"><i class="sw sm" style="--sw:${COLOR_HEX[c]}"></i>${esc(t(c))}${colors[c] > 1 ? ` ×${colors[c]}` : ''}${shotFor(m.id, c) ? '' : '<em aria-hidden="true">+</em>'}</button>`).join('')}</div>
@@ -1170,6 +1172,12 @@ function openBagProfile(modelId, keep = false) {
   </div>`;
   if (!dlg.open) dlg.showModal();
   if (!keep) zoomBagModal(true);
+  // "Find it new" preview: the first image result for this bag and colour, linked to the shopping search.
+  const k = m.id + '|' + col;
+  newPreview(m.id, col).then((pv) => {
+    const box = dlg.querySelector('.bp-new'); if (!pv || !box || box.dataset.k !== k || !safeImg(pv.thumb)) return;
+    box.innerHTML = `<a class="bp-new-card" href="${esc(newUrl({ model_id: m.id, color: col }))}" target="_blank" rel="noopener sponsored" data-act="noop"><img src="${esc(pv.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span><b class="mono">${esc(t('Find it new'))} ↗</b><em>${esc(pv.credit ? t('First result: {source}', { source: pv.credit }) : t('First result'))}</em></span></a>`;
+  });
 }
 // The studio shot is the one picture of a bag model in a colour that everyone sees.
 function openStudioForm(modelId, color) {

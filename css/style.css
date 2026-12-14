@@ -857,3 +857,11 @@ button.bp-color em { font-style: normal; color: var(--neon); margin-left: 2px; }
   .brandbox #tagline, .brandbox #boot-status { grid-column: 2; padding-left: 0; margin-top: 0; align-self: start; }
 }
 button.ban { border-color: #e0563f; color: #e0563f; } button.ban.on { background: #e0563f; color: var(--bg); }
+/* bag profile: "find it new" link and preview */
+.bp-new { min-width: 0; } .bp-new .find-new { display: inline-block; }
+.bp-new-card { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); padding: 6px; text-decoration: none; color: var(--ink); min-width: 0; }
+.bp-new-card:hover, .bp-new-card:focus-visible { border-color: var(--neon); }
+.bp-new-card img { width: 56px; height: 56px; object-fit: contain; background: #fff; flex: none; }
+.bp-new-card span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bp-new-card b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--neon); font-weight: 600; }
+.bp-new-card em { font-style: normal; font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

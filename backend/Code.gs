@@ -428,6 +428,7 @@ function handle_(req) {
     if (action === 'translateUi') return { ok: true, translations: translateUi_(p.lang, p.strings) };
     return { ok: true, results: translateContent_(p.lang, p.items) };
   }
+  if (action === 'newPreview') return newPreview_(p.model_id, p.color);
   if (action === 'emailCode') return emailCode_(p.email);
   if (action === 'emailVerify') return emailVerify_(p.email, p.code);
   if (action === 'signOutSession') { const h = sha_(req.idToken || ''); remove_('Sessions', function (r) { return r.token_hash === h; }); CacheService.getScriptCache().remove('ses_' + h); return { ok: true }; }
@@ -852,6 +853,35 @@ function findBagPhotos_(brand, model, meId) {
   // Remember what this schleper was shown, so only those photos can be picked.
   cache.put('shown_' + meId + '_' + hash_((brand + '|' + model).toLowerCase()), JSON.stringify(photos.map(function (x) { return x.url; })), 3600);
   return { photos: photos };
+}
+// "Find it new": the first image result for a bag model in a colour, shown as a small preview on the bag's profile.
+// Open to signed-out visitors, so it is fenced in: only a model and colour that some bag actually has, cached for
+// six hours, and never copied: the page shows the search service's thumbnail and links out.
+function newPreview_(modelId, color) {
+  const none = { ok: true, preview: null };
+  if (!config_().settings.product_photos) return none;
+  const key = PropertiesService.getScriptProperties().getProperty('BRAVE_API_KEY');
+  if (!key) return none;
+  const model = rows_('Models').filter(function (m) { return m.id === modelId; })[0];
+  if (!model) return none;
+  color = BAG_COLORS.indexOf(color) >= 0 && color !== 'multi' ? color : '';
+  if (color && !rows_('Bags').some(function (b) { return b.model_id === model.id && b.color === color; })) color = '';
+  const brand = (rows_('Brands').filter(function (b) { return b.id === model.brand_id; })[0] || {}).name || '';
+  const q = (brand + ' ' + model.name + (color ? ' ' + color : '')).trim();
+  const cache = CacheService.getScriptCache(), ck = 'new_' + hash_(q.toLowerCase());
+  const hit = cache.get(ck);
+  if (hit) return { ok: true, preview: JSON.parse(hit) };
+  let preview = null;
+  try {
+    const res = UrlFetchApp.fetch('https://api.search.brave.com/res/v1/images/search?count=5&safesearch=strict&search_lang=en&q=' + encodeURIComponent(q + ' buy new'),
+      { headers: { 'X-Subscription-Token': key, Accept: 'application/json' }, muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) {
+      const first = (JSON.parse(res.getContentText()).results || []).filter(function (r) { return /^https:\/\//.test((r.thumbnail && r.thumbnail.src) || '') && /^https?:\/\//.test(r.url || ''); })[0];
+      if (first) preview = { thumb: first.thumbnail.src, page: first.url, credit: str_(first.source || (first.meta_url && first.meta_url.netloc) || '', 60), title: str_(first.title, 120) };
+    }
+  } catch (e) { preview = null; }
+  cache.put(ck, JSON.stringify(preview), preview ? 21600 : 900); // a miss is retried sooner
+  return { ok: true, preview: preview };
 }
 // Only a photo this schleper was just shown counts. Returns the model's photo fields, or null.
 function photoFields_(pick, meId, brand, modelName) {
