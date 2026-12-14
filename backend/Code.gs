@@ -761,7 +761,7 @@ function handle_(req) {
       case 'addStudioShot': {
         // The model may be a real one, or a sample-only one (Demo mode), which lives in the config sheet, not in Models.
         const model = rows_('Models').filter(function (m) { return m.id === p.model_id; })[0]
-          || world_(me.id, true).models.filter(function (m) { return m.id === p.model_id; })[0];
+          || (/^demo_md_/.test(String(p.model_id)) && world_(me.id, true).models.filter(function (m) { return m.id === p.model_id; })[0]);
         if (!model) return fail('That bag no longer exists');
         const color = BAG_COLORS.indexOf(p.color) >= 0 ? p.color : '';
         if (!color) return fail('Pick the colour this photo shows');
@@ -771,6 +771,22 @@ function handle_(req) {
         const id = uid_('ss'), img = saveImage_(p.image_data, id);
         if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
         append_('StudioShots', { id: id, model_id: model.id, color: color, image_url: img.url, image_file_id: img.id, schleper_id: me.id, created_at: now_() });
+        break;
+      }
+      // Admin: make a schlepper's own bag photo the studio shot for a colour. The Drive file is copied, so the
+      // studio shot survives the bag being edited or deleted; the schlepper keeps the credit.
+      case 'promotePhoto': {
+        if (!admin_(me)) return fail('Only an admin can do that');
+        const bag = rows_('Bags').filter(function (b) { return b.id === p.bag_id; })[0];
+        if (!bag || !bag.image_file_id) return fail('That photo is no longer there');
+        const color = BAG_COLORS.indexOf(p.color) >= 0 ? p.color : '';
+        if (!color) return fail('Pick the colour this photo shows');
+        const id = uid_('ss'), src = DriveApp.getFileById(bag.image_file_id);
+        const copy = src.makeCopy(id + '.' + (String(src.getName()).split('.').pop() || 'webp'), DriveApp.getFolderById(IMAGE_FOLDER_ID));
+        copy.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        const prev = rows_('StudioShots').filter(function (x) { return x.model_id === bag.model_id && x.color === color; })[0];
+        if (prev) { trashImage_(prev.image_file_id); sheet_('StudioShots').deleteRow(prev._row); }
+        append_('StudioShots', { id: id, model_id: bag.model_id, color: color, image_url: 'https://lh3.googleusercontent.com/d/' + copy.getId() + '=w1000', image_file_id: copy.getId(), schleper_id: bag.schleper_id, created_at: now_() });
         break;
       }
       // Admin: mark an account as a bot (or undo it). See world_ for what that hides.

@@ -487,6 +487,14 @@ function demoCall(action, p) {
       db.studioshots.push({ id: uid('ss'), model_id: model.id, color: p.color, image_url: p.image_data, schleper_id: demoMe, created_at: new Date().toISOString() });
       break;
     }
+    case 'promotePhoto': {
+      const bag = db.bags.find((b) => b.id === p.bag_id);
+      if (!bag || !bag.image_url || bag.image_credit) return fail('That photo is no longer there');
+      if (!BAG_COLORS.includes(p.color)) return fail('Pick the colour this photo shows');
+      db.studioshots = (db.studioshots || []).filter((x) => !(x.model_id === bag.model_id && x.color === p.color));
+      db.studioshots.push({ id: uid('ss'), model_id: bag.model_id, color: p.color, image_url: bag.image_url, schleper_id: bag.schleper_id, created_at: new Date().toISOString() });
+      break;
+    }
     case 'setBanned': { const x = db.schlepers.find((q) => q.id === p.schleper_id); if (!x) return fail('That schlepper no longer exists'); if (x.id === demoMe) return fail('You can’t suspend yourself'); x.banned = !!p.banned; break; }
     case 'removeStudioShot': db.studioshots = (db.studioshots || []).filter((x) => x.id !== p.id); break;
     case 'addOutpostNote': {

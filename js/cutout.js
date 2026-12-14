@@ -15,9 +15,10 @@ function loadBitmap(blob) {
   });
 }
 function toCanvas(img, max) {
-  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height; // an image or a canvas
+  const s = Math.min(1, max / Math.max(iw, ih));
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+  c.width = Math.max(1, Math.round(iw * s)); c.height = Math.max(1, Math.round(ih * s));
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
@@ -79,10 +80,21 @@ export function refineCutout(src, cut, { bgMatch = 22, edge = 40 } = {}) {
   octx.putImageData(img, 0, 0);
   return out;
 }
+// Pictures are never large, whatever the original: at most 720px on the long side (set by the callers) and about
+// 300 KB. A cutout is WebP (PNG-style transparency at a fraction of the size); quality steps down until it fits.
+// Browsers that can't write WebP get PNG, shrunk until it fits.
+const MAX_CHARS = Math.ceil(300 * 1024 * 4 / 3); // base64 characters for ~300 KB
 function encode(c, alpha) {
-  if (!alpha) return c.toDataURL('image/jpeg', 0.85);
-  const webp = c.toDataURL('image/webp', 0.9);
-  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png');
+  if (!alpha) { for (const q of [0.85, 0.75, 0.65]) { const j = c.toDataURL('image/jpeg', q); if (j.length <= MAX_CHARS || q === 0.65) return j; } }
+  if (c.toDataURL('image/webp', 0.9).startsWith('data:image/webp')) {
+    for (const q of [0.9, 0.82, 0.74, 0.66, 0.58]) { const w = c.toDataURL('image/webp', q); if (w.length <= MAX_CHARS || q === 0.58) return w; }
+  }
+  let cur = c, png = cur.toDataURL('image/png');
+  for (let i = 0; i < 5 && png.length > MAX_CHARS; i++) {
+    const n = document.createElement('canvas'); n.width = Math.max(1, Math.round(cur.width * 0.8)); n.height = Math.max(1, Math.round(cur.height * 0.8));
+    n.getContext('2d').drawImage(cur, 0, 0, n.width, n.height); cur = n; png = cur.toDataURL('image/png');
+  }
+  return png;
 }
 
 // Share of a canvas that is see-through (0..1), sampled on a coarse grid.
@@ -118,11 +130,12 @@ export async function prepareBagPhoto(file, { cutout = true, onStatus = () => {}
       const opts = { progress, model: ['isnet', 'isnet_fp16', 'isnet_quint8'].includes(model) ? model : 'isnet' };
       const run = async () => { try { return await removeBackground(src, { ...opts, proxyToWorker: true }); } catch (e) { return removeBackground(src, opts); } };
       const out = await Promise.race([run(), new Promise((_, rej) => setTimeout(() => rej(new Error('Background cleanup timed out')), 60000))]);
-      const refined = toCanvas(refineCutoutImg(small, await loadBitmap(out), { bgMatch, edge }), 720);
+      const refined = toCanvas(refineCutoutImg(small, await loadBitmap(out), { bgMatch, edge }), 1024);
       // A result with (almost) nothing cleared isn't a cutout: the backdrop is still there. Measured before trimming,
       // so a boxy bag that fills its own outline still passes.
       if (clearShare(refined) < 0.04) throw new Error('The background could not be removed');
-      const cutCanvas = trim(refined);
+      // Trim to the bag first, then size: the bag itself is up to 720px on its long side, however small it sat in the frame.
+      const cutCanvas = toCanvas(trim(refined), 720);
       return { dataUrl: encode(cutCanvas, true), cut: true };
     } catch (e) {
       libPromise = null;

@@ -5,8 +5,9 @@
 //   const anim = startPixelSave(dialogEl, { image: dataUrlOrNull, glyph: svgInnerMarkup, label });
 //   await call(...); await anim.finish();   // or anim.fail() on error
 //
-// Saving is one request, so progress is paced: blocks fill quickly to about 85%, then wait
-// for the server, then the rest snap in.
+// Saving is one request, so progress is paced: blocks fill quickly to about 85%, then creep
+// slowly toward 97% while the server works (so a slow upload doesn't look frozen), then the
+// rest snap in. While waiting it redraws only a few times a second, to leave the page smooth.
 const GRID = 18, SIZE = 216, CELL = SIZE / GRID;
 
 function loadImage(src) {
@@ -28,7 +29,7 @@ function drawContain(ctx, img, n) {
   ctx.drawImage(img, (n - w * s) / 2, (n - h * s) / 2, w * s, h * s);
 }
 
-export function startPixelSave(host, { image, glyph, label = 'PACKING' } = {}) {
+export function startPixelSave(host, { image, glyph, label = 'PACKING', slowNote = '' } = {}) {
   const css = getComputedStyle(document.documentElement);
   const neon = css.getPropertyValue('--neon').trim() || '#39ff14';
   const ink = css.getPropertyValue('--ink').trim() || '#e8efe9';
@@ -41,9 +42,9 @@ export function startPixelSave(host, { image, glyph, label = 'PACKING' } = {}) {
   wrap.style.height = host.clientHeight + 'px';
   host.classList.add('is-saving');
   wrap.setAttribute('role', 'status');
-  wrap.innerHTML = `<canvas width="${SIZE}" height="${SIZE}" aria-hidden="true"></canvas><div class="ps-label">${label} 0%</div>`;
+  wrap.innerHTML = `<canvas width="${SIZE}" height="${SIZE}" aria-hidden="true"></canvas><div class="ps-label">${label} 0%</div><div class="ps-note" hidden></div>`;
   host.appendChild(wrap);
-  const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d'), lab = wrap.querySelector('.ps-label');
+  const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d'), lab = wrap.querySelector('.ps-label'), note = wrap.querySelector('.ps-note');
   ctx.imageSmoothingEnabled = false;
 
   let src = null, cells = [], shown = 0, raf = 0, done = false, serverDone = false, dead = false, t0 = performance.now();
@@ -69,23 +70,33 @@ export function startPixelSave(host, { image, glyph, label = 'PACKING' } = {}) {
     cells.sort((a, b) => (b.y + Math.random() * 4) - (a.y + Math.random() * 4));
   })();
 
+  // The newest few blocks glow; while waiting, a few random ones take turns, so it reads as busy.
+  let glow = new Set();
   function draw() {
     ctx.clearRect(0, 0, SIZE, SIZE);
     for (let i = 0; i < shown; i++) {
-      const p = cells[i], fresh = i >= shown - 5 && shown < cells.length;
+      const p = cells[i], fresh = glow.has(i) || (i >= shown - 5 && shown < cells.length);
       ctx.fillStyle = fresh ? neon : p.c;
       ctx.fillRect(p.x * CELL + 1, p.y * CELL + 1, CELL - 2, CELL - 2);
     }
   }
+  let lastDraw = 0, lastShown = -1;
   function tick(now) {
     if (dead) return;
-    const total = cells.length || 1;
-    // Paced: up to 85% over ~1.6 s while waiting, then the rest quickly once the server answers.
-    const target = serverDone ? total : Math.min(Math.floor(total * 0.85), Math.floor(((now - t0) / 1600) * total * 0.85));
+    const total = cells.length || 1, secs = (now - t0) / 1000;
+    // Paced: up to 85% over ~1.6 s, then a slow creep toward 97% while waiting; the rest once the server answers.
+    const waitShare = secs < 1.6 ? (secs / 1.6) * 0.85 : 0.85 + 0.12 * (1 - Math.exp(-(secs - 1.6) / 10));
+    const target = serverDone ? total : Math.min(total - 1, Math.floor(total * waitShare));
     if (shown < target) shown = Math.min(target, shown + Math.max(1, Math.ceil(total / (serverDone ? 12 : 60))));
-    draw();
-    lab.textContent = `${label} ${Math.round((shown / total) * 100)}%`;
-    if (serverDone && shown >= total) { sharpen(); return; }
+    // Redraw when something changed, or a few times a second for the shimmer. Not every frame.
+    const waiting = !serverDone && secs >= 1.6;
+    if (shown !== lastShown || now - lastDraw > 380) {
+      if (waiting && shown > 6) { glow = new Set(); for (let i = 0; i < 4; i++) glow.add(Math.floor(Math.random() * shown)); } else glow = new Set();
+      draw(); lastDraw = now; lastShown = shown;
+      lab.textContent = `${label} ${Math.round((shown / total) * 100)}%`;
+      if (slowNote && waiting && secs > 5 && note.hidden) { note.textContent = slowNote; note.hidden = false; }
+    }
+    if (serverDone && shown >= total) { note.hidden = true; glow = new Set(); draw(); sharpen(); return; }
     raf = requestAnimationFrame(tick);
   }
   // Blocks resolve into the real picture: 18 → 36 → 72 → full.

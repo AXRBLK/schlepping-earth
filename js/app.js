@@ -272,7 +272,7 @@ const anyShot = (modelId) => (world.studioshots || []).find((x) => x.model_id ==
 const ownPhoto = (b) => (b.image_credit ? '' : safeImg(b.image_url));
 function bagPic(bag, withCredit = false) {
   const m = M.get(bag.model_id) || {}, mine = ownPhoto(bag), attrs = `data-cat="${esc(m.category || '')}" onerror="__schlepImgFail(this)" alt="${esc(bagName(bag))}" loading="lazy" referrerpolicy="no-referrer"`;
-  const credit = (x) => (withCredit && x.image_credit ? `<a class="credit" href="${esc(/^https?:\/\//.test(x.image_page || '') ? x.image_page : '#')}" target="_blank" rel="noopener noreferrer">${esc(t('photo: {source}', { source: x.image_credit }))}</a>` : '');
+  const credit = (x) => (withCredit && x.image_credit ? `<a class="credit" data-act="noop" href="${esc(/^https?:\/\//.test(x.image_page || '') ? x.image_page : '#')}" target="_blank" rel="noopener noreferrer">${esc(t('photo: {source}', { source: x.image_credit }))}</a>` : '');
   const shot = shotFor(bag.model_id, bag.color) || anyShot(bag.model_id);
   if (shot) return `<img class="studio" src="${esc(safeImg(shot.image_url))}" ${attrs}>`;
   const shop = bag.image_credit ? safeImg(bag.image_url) : ''; // a sample bag's linked shop photo
@@ -874,7 +874,7 @@ function renderDrawer() {
   h += `<div class="section"><h3><span class="h-ico">${ICONS.bag}${esc(t('Trunk'))}</span>${mine ? `<button class="small primary ib" data-act="add-bag">${ibx(ICONS.bag, t('Add bag'))}</button>` : ''}</h3>`;
   h += bags.length ? `<div class="trunk">${bags.map((b, bi) => {
     const m = M.get(b.model_id), twins = world.bags.filter((x) => x.model_id === b.model_id && x.schleper_id !== s.id).length;
-    return `<div class="bag" data-bag="${esc(b.id)}">${bi < 6 ? `<span class="ring-dot" style="--rc:var(--ring-${bi + 1})" title="${esc(t('This bag’s ring around the home base'))}"></span>` : ''}<div class="pic">${bagPic(b, true)}</div><div><div class="title bagname">${mine && isPrivate(b) ? `<span class="lock" title="${esc(t('Private'))}">${LOCK}</span> ` : ''}${esc(bagName(b))}</div>${b.nickname ? `<div class="dim">“${esc(b.nickname)}”</div>` : ''}<div class="mono">${esc(catName(m ? m.category : ''))}</div></div>${modelChips(m)}
+    return `<div class="bag" data-bag="${esc(b.id)}">${bi < 6 ? `<span class="ring-dot" style="--rc:var(--ring-${bi + 1})" title="${esc(t('This bag’s ring around the home base'))}"></span>` : ''}<div class="pic to-bag" data-act="open-bag" data-id="${esc(b.model_id)}" data-color="${esc(b.color || '')}" title="${esc(t('See this bag'))}">${bagPic(b, true)}</div><div><button class="title bagname to-bag" data-act="open-bag" data-id="${esc(b.model_id)}" data-color="${esc(b.color || '')}" title="${esc(t('See this bag'))}">${mine && isPrivate(b) ? `<span class="lock" title="${esc(t('Private'))}">${LOCK}</span> ` : ''}${esc(bagName(b))}</button>${b.nickname ? `<div class="dim">“${esc(b.nickname)}”</div>` : ''}<div class="mono">${esc(catName(m ? m.category : ''))}</div></div>${modelChips(m)}
       ${bagSpecs(b)}${openBadge(b)}${askLine(b)}${condLine(b)}${mine && openTo(b) ? `<button class="ghost link cond-edit" data-act="edit-condition" data-id="${esc(b.id)}">${esc(t('Edit condition'))}</button>` : ''}
       <div class="mono bagstats">${(() => { const st = bagStats(b); return `${fmtKm(st.km)} km · ${st.pts} ${esc(t('pts'))}${st.repairs ? ' · ' + esc(plural(st.repairs, '{n} repair', '{n} repairs')) : ''}`; })()}</div>
       ${placesOf(b).length ? `<div class="places">${placesOf(b).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div>` : ''}
@@ -1132,7 +1132,7 @@ function showPick() {
 // Full bag profile: everything known about a bag model, across everyone who carries it.
 const MX_LEFT = 260, MX_MARGIN = 54; // the matrix's filter column, and the gap its sphere keeps from the edges; the globe uses both to match it
 const bp = { id: null, color: '' }; // the open bag profile and the colour it is showing
-function openBagProfile(modelId, keep = false) {
+function openBagProfile(modelId, keep = false, color = '') {
   const x = matrixModels().find((q) => q.m.id === modelId); if (!x) return;
   const m = x.m, br = B.get(m.brand_id) || {};
   const mats = [...new Set(x.bags.map((b) => b.material || m.material).filter(Boolean))];
@@ -1142,7 +1142,8 @@ function openBagProfile(modelId, keep = false) {
   const shots = (world.studioshots || []).filter((q) => q.model_id === m.id && safeImg(q.image_url));
   shots.forEach((q) => { if (!(q.color in colors)) colors[q.color] = 0; });
   const colorList = Object.entries(colors).sort((a, b) => b[1] - a[1]).map((q) => q[0]);
-  if (bp.id !== m.id || !keep || !(bp.color in colors)) bp.color = colorList.find((c) => shotFor(m.id, c)) || colorList[0] || '';
+  if (color && color in colors) bp.color = color; // opened from a particular bag: show its colour
+  else if (bp.id !== m.id || !keep || !(bp.color in colors)) bp.color = colorList.find((c) => shotFor(m.id, c)) || colorList[0] || '';
   bp.id = m.id;
   const col = bp.color, shot = col && shotFor(m.id, col), by = shot && S.get(shot.schleper_id);
   const rep = x.bags.find((q) => q.color === col && q.image_credit) || { id: '', model_id: m.id, color: col };
@@ -1167,7 +1168,7 @@ function openBagProfile(modelId, keep = false) {
         ${tagsOfModel(m).length ? `<div class="chips">${tagsOfModel(m).map((g) => `<span class="chip">#${esc(g)}</span>`).join('')}</div>` : ''}</div></div>
     <div class="statline bp-stats"><div><b>${x.carriers}</b><span class="mono">${esc(t('carry it'))}</span></div><div><b>${fmtKm(x.km)}</b><span class="mono">km</span></div><div><b>${x.score.toLocaleString(langTag())}</b><span class="mono">${esc(t('score'))}</span></div><div><b>${trips.length}</b><span class="mono">${esc(t('schleps'))}</span></div><div><b>${fixes.length}</b><span class="mono">${esc(t('repairs'))}</span></div><div><b>${votes > 0 ? '+' : ''}${votes}</b><span class="mono">${esc(t('votes'))}</span></div></div>
     <div class="section"><h3><span>${esc(t('Community photos'))}</span></h3>${photos.length
-      ? `<div class="cp-grid">${photos.map(({ b, s: sp, h }, i) => { const on = myVote('photo', b.id) > 0, mineP = b.schleper_id === world.me, smp = SAMPLE.has(b.id); return `<figure class="cp"><div class="cp-pic"><img src="${esc(ownPhoto(b))}" alt="${esc(t('{who}’s {bag}', { who: '@' + sp.handle, bag: m.name }))}" loading="lazy" referrerpolicy="no-referrer">${i === 0 && h > 0 ? `<span class="cp-top mono">${esc(t('Top photo'))}</span>` : ''}</div><figcaption><button class="ghost link mono" data-act="bp-person" data-id="${esc(sp.id)}">@${esc(sp.handle)}</button>${b.color ? `<span class="mono dim"><i class="sw sm" style="--sw:${COLOR_HEX[b.color]}"></i>${esc(t(b.color))}</span>` : ''}<button class="heart ${on ? 'on' : ''}" data-act="heart-photo" data-id="${esc(b.id)}" aria-pressed="${on}" ${mineP ? 'disabled title="' + esc(t('Your photo')) + '"' : smp ? 'disabled title="' + esc(t('Sample, not votable')) + '"' : `aria-label="${esc(t('Heart this photo'))}"`}>${HEART}<span>${h}</span></button></figcaption></figure>`; }).join('')}</div><p class="note">${esc(t('From schleppers’ own trunks. Hearts decide the order.'))}</p>`
+      ? `<div class="cp-grid">${photos.map(({ b, s: sp, h }, i) => { const on = myVote('photo', b.id) > 0, mineP = b.schleper_id === world.me, smp = SAMPLE.has(b.id); return `<figure class="cp"><div class="cp-pic"><img src="${esc(ownPhoto(b))}" alt="${esc(t('{who}’s {bag}', { who: '@' + sp.handle, bag: m.name }))}" loading="lazy" referrerpolicy="no-referrer">${i === 0 && h > 0 ? `<span class="cp-top mono">${esc(t('Top photo'))}</span>` : ''}</div><figcaption><button class="ghost link mono" data-act="bp-person" data-id="${esc(sp.id)}">@${esc(sp.handle)}</button>${b.color ? `<span class="mono dim"><i class="sw sm" style="--sw:${COLOR_HEX[b.color]}"></i>${esc(t(b.color))}</span>` : ''}<button class="heart ${on ? 'on' : ''}" data-act="heart-photo" data-id="${esc(b.id)}" aria-pressed="${on}" ${mineP ? 'disabled title="' + esc(t('Your photo')) + '"' : smp ? 'disabled title="' + esc(t('Sample, not votable')) + '"' : `aria-label="${esc(t('Heart this photo'))}"`}>${HEART}<span>${h}</span></button></figcaption>${world.admin ? `<button class="cp-promote mono" data-act="photo-promote" data-id="${esc(b.id)}">${esc(t('Make studio shot'))}</button>` : ''}</figure>`; }).join('')}</div><p class="note">${esc(t('From schleppers’ own trunks. Hearts decide the order.'))}</p>`
       : `<p class="note">${esc(t('None yet. Add this bag to your trunk with your own photo and it shows up here.'))}</p>`}</div>
     ${places.length ? `<div class="section"><h3><span>${esc(t('Places it’s been'))}</span></h3><div class="places">${places.slice(0, 18).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div></div>` : ''}
     <div class="section"><h3><span>${esc(t('Who carries it'))}</span></h3>${people.map(({ b, s: sp, st }) => `<div class="row click" data-act="bp-person" data-id="${esc(sp.id)}">${avatar(sp)}<div class="body"><div class="title">${esc(sp.display_name)}</div><div class="mono">@${esc(sp.handle)} · ${esc(city(sp.home_city))}</div>${bagSpecs(b)}${openBadge(b)}${askLine(b)}${condLine(b)}</div><div class="pts"><b>${fmtKm(st.km)}</b><span class="mono">km</span></div></div>`).join('')}</div>
@@ -1183,6 +1184,23 @@ function openBagProfile(modelId, keep = false) {
     const box = dlg.querySelector('.bp-new'); if (!pv || !box || box.dataset.k !== k || !safeImg(pv.thumb)) return;
     box.innerHTML = `<a class="bp-new-card" href="${esc(newUrl({ model_id: m.id, color: col }))}" target="_blank" rel="noopener sponsored" data-act="noop"><img src="${esc(pv.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span><b class="mono">${esc(t('Find it new'))} ↗</b><em>${esc(pv.credit ? t('First result: {source}', { source: pv.credit }) : t('First result'))}</em></span></a>`;
   });
+}
+// Admin: make a schlepper's own bag photo the studio shot for a colour. The photo is copied, so it stays the
+// studio shot even if they later change or delete their bag; they keep the credit.
+function openPromoteForm(bag) {
+  const m = M.get(bag.model_id); if (!m) return;
+  const br = B.get(m.brand_id) || {}, who = S.get(bag.schleper_id), dlg = $('#modal'), back = m.id;
+  if (dlg.open) dlg.close();
+  const form = openForm(`<h2>${esc(t('Make this the studio shot?'))}</h2>
+    <div class="preview"><img src="${esc(ownPhoto(bag))}" alt="" referrerpolicy="no-referrer"></div>
+    <p class="note">${esc(t('{who}’s photo becomes the picture of the {bag} in the colour you pick, everywhere on the site. It replaces any studio shot that colour already has.', { who: who ? '@' + who.handle : t('This schlepper'), bag: `${br.name || ''} ${m.name}`.trim() }))}</p>
+    <label>${esc(t('Colour in the photo'))}<select name="color">${BAG_COLORS.map((c) => `<option value="${c}" ${c === bag.color ? 'selected' : ''}>${esc(t(c))}</option>`).join('')}</select></label>`,
+  async (f) => {
+    await call('promotePhoto', { bag_id: bag.id, color: f.color.value });
+    bp.id = back; bp.color = f.color.value; render(); if (mx.open) renderMatrix(); toast(t('Studio shot set'));
+    setTimeout(() => openBagProfile(back, true), 0);
+  }, { admin: true });
+  $('button[type=submit]', form).textContent = t('Make studio shot');
 }
 // Only cutouts are saved as bag pictures. When the background can't be removed, the photo is not kept.
 const NO_CUT = () => t('We couldn’t cut the bag out of that photo, so it wasn’t added. Try again, or use a photo with a plainer backdrop.');
@@ -1201,7 +1219,7 @@ function openStudioForm(modelId, color) {
     if (busy) return t('Still working on the photo…');
     if (!photo) return t('Add a photo');
     // Same pixel-build as saving a bag, so the wait (upload and filing) visibly has something going on.
-    const anim = startPixelSave(dlg, { image: photo, glyph: glyphFor(m.category || ''), label: t('SAVING') });
+    const anim = startPixelSave(dlg, { image: photo, glyph: glyphFor(m.category || ''), label: t('SAVING'), slowNote: t('Still saving. Uploading the photo can take 10 to 20 seconds.') });
     dlg.dataset.saving = '1';
     try { await call('addStudioShot', { model_id: modelId, color: f.color.value, image_data: photo }); await anim.finish(); }
     catch (e) { anim.fail(); throw e; }
@@ -1679,7 +1697,7 @@ function openBagForm() {
     if (busy) return t('Still preparing the photo');
     // Pixel-build the bag while it saves: its photo, or its category's outline.
     const dlg = $('#modal'), category = matched ? matched.category : f.category.value;
-    const anim = startPixelSave(dlg, { image: photo || (chooser.pick && chooser.pick.thumb) || null, glyph: glyphFor(category), label: t('PACKING') });
+    const anim = startPixelSave(dlg, { image: photo || (chooser.pick && chooser.pick.thumb) || null, glyph: glyphFor(category), label: t('PACKING'), slowNote: t('Still saving. Uploading the photo can take 10 to 20 seconds.') });
     dlg.dataset.saving = '1';
     const before = new Set(world.bags.map((x) => x.id));
     let shot;
@@ -2135,7 +2153,10 @@ document.addEventListener('click', async (e) => {
       if (d.v && bg && !condOf(bg)) openConditionForm(d.id, d.v); else await act('setOpenTo', { id: d.id, open_to: d.v }, d.v ? t(OPEN_LABEL[d.v]) : t('Keeping it')); break; }
     case 'edit-condition': { e.stopPropagation(); const bg = world.bags.find((x) => x.id === d.id); if (bg) openConditionForm(d.id, openTo(bg)); break; }
     case 'ask-deal': e.stopPropagation(); openDealForm(d.id); break;
-    case 'open-bag': mx.pick = null; openBagProfile(d.id); break;
+    case 'open-bag': mx.pick = null;
+      // A model whose only bags are private has no public profile.
+      if (!matrixModels().some((q) => q.m.id === d.id)) { toast(t('This bag is private, so it has no shared profile.')); break; }
+      openBagProfile(d.id, false, d.color || ''); break;
     case 'deal-respond': await act('respondDeal', { id: d.id, accept: d.ok === '1' }, d.ok === '1' ? t('Accepted') : t('Declined')); break;
     case 'deal-cancel': if (confirm(t('Cancel this deal?'))) await act('cancelDeal', { id: d.id }, t('Deal cancelled')); break;
     case 'deal-done': await act('completeDeal', { id: d.id }, t('Marked done')); break;
@@ -2158,6 +2179,7 @@ document.addEventListener('click', async (e) => {
     case 'bp-color': bp.color = d.k; openBagProfile(bp.id, true); break;
     case 'heart-photo': if (needMe()) act('vote', { target_type: 'photo', target_id: d.id, value: 1 }).then((ok) => { if (isBagProfile()) openBagProfile(bp.id, true); voteHint(ok); }); break;
     case 'studio-add': if (needMe()) openStudioForm(d.id, d.color); break;
+    case 'photo-promote': { const bag = world.bags.find((q) => q.id === d.id); if (bag) openPromoteForm(bag); break; }
     case 'studio-remove': { const back = bp.id;
       adminConfirm(t('Remove this studio shot?'), t('The bag goes back to its outline, or to another colour’s shot, until someone adds a new one.'), t('Remove'),
         async () => { await call('removeStudioShot', { id: d.id }); toast(t('Studio shot removed')); }, () => openBagProfile(back, true));
