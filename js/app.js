@@ -407,7 +407,8 @@ function fitSearch() {
   top.classList.remove('search-inline');
   if ($('#view-toggle')) $('#view-toggle').style.marginRight = ''; // measure from the resting layout
   if (window.innerWidth < 1000) centerToggle();
-  document.documentElement.style.setProperty('--top-h', (top.getBoundingClientRect().bottom | 0) + 'px');
+  const topH = (top.getBoundingClientRect().bottom | 0) + 'px';
+  if (document.documentElement.style.getPropertyValue('--top-h') !== topH) { document.documentElement.style.setProperty('--top-h', topH); if (globe && globe.resize) globe.resize(); } // the globe is centred under the header
   if (window.innerWidth < 1000) return;
   const vt = $('#view-toggle'), a = q.getBoundingClientRect(), c = brand.getBoundingClientRect();
   const b = { left: Math.min(acts.getBoundingClientRect().left, vt ? vt.getBoundingClientRect().left : Infinity) };
@@ -1086,7 +1087,7 @@ function spinFrame(now) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, paused = mx.hover || mx.drag || $('#modal').open;
   if (!paused && !reduce) mx.rot.lam += dt * 0.07;
   mx.R += (mx.Rt - mx.R) * Math.min(1, dt * 5);
-  const R = (Math.min(W, H) / 2 - 40) * mx.R;
+  const R = (Math.min(W, H) / 2 - MX_MARGIN) * mx.R;
   for (const n of mx.nodes) { const k = Math.min(1, dt * 6); n.cur = norm3([n.cur[0] + (n.v[0] - n.cur[0]) * k, n.cur[1] + (n.v[1] - n.cur[1]) * k, n.cur[2] + (n.v[2] - n.cur[2]) * k]); n.curAng += (n.ang - n.curAng) * k; }
   // canvas: sphere outline, a few meridians and parallels, bridges, spokes
   const dpr = devicePixelRatio || 1;
@@ -1126,6 +1127,7 @@ function showPick() {
   space.querySelectorAll('.mb').forEach((el) => el.classList.toggle('picked', el.dataset.k === mx.pick));
 }
 // Full bag profile: everything known about a bag model, across everyone who carries it.
+const MX_LEFT = 260, MX_MARGIN = 54; // the matrix's filter column, and the gap its sphere keeps from the edges; the globe uses both to match it
 const bp = { id: null, color: '' }; // the open bag profile and the colour it is showing
 function openBagProfile(modelId, keep = false) {
   const x = matrixModels().find((q) => q.m.id === modelId); if (!x) return;
@@ -1188,7 +1190,7 @@ function openStudioForm(modelId, color) {
     <p class="note">${esc(t('This becomes the picture of the {bag} for everyone, so make it a clean one: the whole bag, front on, on a plain backdrop, nothing else in the frame.', { bag: `${br.name || ''} ${m.name}`.trim() }))}</p>
     <label>${esc(t('Colour in the photo'))}<select name="color">${BAG_COLORS.map((c) => `<option value="${c}" ${c === color ? 'selected' : ''}>${esc(t(c))}</option>`).join('')}</select></label>
     <label>${esc(t('Photo'))}<input type="file" name="photo" accept="image/*"></label>
-    <div class="preview"><span class="note" id="photo-status">${esc(t('No photo yet. A plain backdrop gives the cleanest cutout.'))}</span></div>`,
+    <div class="preview"><span class="note" id="photo-status">${esc(t('No photo yet. Choose a file, paste a copied image, or drop one here. A plain backdrop gives the cleanest cutout.'))}</span></div>`,
   async (f) => {
     if (busy) return t('Still working on the photo…');
     if (!photo) return t('Add a photo');
@@ -1196,13 +1198,18 @@ function openStudioForm(modelId, color) {
     bp.id = modelId; bp.color = f.color.value; render(); toast(t('Studio shot added'));
     setTimeout(() => openBagProfile(modelId, true), 0);
   });
-  form.photo.addEventListener('change', async () => {
-    const file = form.photo.files[0], box = $('.preview', form); if (!file) return;
+  const take = async (file) => {
+    const box = $('.preview', form); if (!file || busy) return;
     busy = true; box.innerHTML = `<span class="note">${esc(t('Looks great, sprucing it up a bit…'))}</span>`;
     try { const r = await prepareBagPhoto(file, { cutout: true, model: cfg().cutout_model, bgMatch: cfg().cutout_bg_match, edge: cfg().cutout_edge }); photo = r.dataUrl; box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">${r.error ? `<span class="note">${esc(t('Using your photo as it is.'))}</span>` : ''}`; }
     catch (e) { photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
     busy = false;
-  });
+  };
+  form.photo.addEventListener('change', () => take(form.photo.files[0]));
+  // Paste a copied image (Cmd/Ctrl+V) anywhere in the form, or drop a file on it.
+  form.addEventListener('paste', (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); take(f); } });
+  form.addEventListener('dragover', (e) => e.preventDefault());
+  form.addEventListener('drop', (e) => { const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); take(f); } });
 }
 // The bag profile grows out of the bag you clicked, and shrinks back into it when it closes.
 const bagEl = () => mx.pick && $(`#mx-space .mb[data-k="${CSS.escape(mx.pick)}"] .mbi`);
@@ -1658,6 +1665,8 @@ function openBagForm() {
     finally { delete dlg.dataset.saving; }
     const made = world.bags.find((x) => !before.has(x.id));
     dlg.close();
+    // Added from the matrix: stay there and show the new bag in the cloud. Otherwise fly it home to the trunk.
+    if (mx.open) { render(); renderMatrix(); toast(t('Bag saved to your trunk')); return; }
     await flyHome(shot);
     select(world.me);
     flashBag(made && made.id);
@@ -2218,7 +2227,8 @@ async function boot() {
   globe = createGlobe($('#globe'), {
     // Same centre as the bag matrix's sphere, so switching Globe / Matrix doesn't shift the picture.
     // The matrix sits right of its 260px filter column and under its 76px size bar (see #matrix in the css).
-    centre: (W, H) => { if (window.innerWidth < 901) return null; const tb = $('#top'), top = tb ? tb.getBoundingClientRect().bottom : 0, left = 260, bar = 76; return [left + (W - left) / 2, top + bar + (H - top - bar) / 2, 56]; },
+    // Centre and radius of the matrix's sphere at full size: the space right of its filter column, under the header.
+    centre: (W, H) => { if (window.innerWidth < 901) return null; const tb = $('#top'), top = tb ? tb.getBoundingClientRect().bottom : 0, w = W - MX_LEFT, h = H - top; return [MX_LEFT + w / 2, top + h / 2, 0, Math.min(w, h) / 2 - MX_MARGIN]; },
     topInset: () => { const tb = $('#top'), c = $('#globe'); return tb && c ? tb.getBoundingClientRect().bottom - c.getBoundingClientRect().top : 0; },
     onPick, autoRotate: () => !state.sel && !state.filter && !state.city && !$('#modal').open,
     maxZoom: () => (mapApi ? ENTER_FLAT + 0.4 : 8),

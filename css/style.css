@@ -865,3 +865,16 @@ button.ban { border-color: #e0563f; color: #e0563f; } button.ban.on { background
 .bp-new-card span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bp-new-card b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--neon); font-weight: 600; }
 .bp-new-card em { font-style: normal; font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Matrix, desktop: no bar across the top, so its sphere has the same room as the globe.
+   The title heads the filter column; the size switch floats top right, left of the add-bag button. */
+@media (min-width: 901px) {
+  #matrix { grid-template-rows: auto 1fr; }
+  #matrix .mx-top { grid-column: 1; grid-row: 1; min-height: 0; padding: 14px 16px 4px; border-bottom: 0; border-right: 1px solid var(--line); position: static; }
+  #matrix .mx-filters { grid-column: 1; grid-row: 2; }
+  #matrix .mx-space { grid-column: 2; grid-row: 1 / span 2; }
+  #matrix .mx-top .mx-sizewrap { position: fixed; left: auto; right: 84px; top: 2px; transform: none; z-index: 3; }
+}
+/* the add-bag button stays available over the matrix */
+html.matrix-open #quick-adds { visibility: visible; z-index: 46; }
+html.matrix-open #quick-adds > :not([data-act="add-bag"]) { display: none; }
+html.booting #quick-adds { visibility: hidden; }

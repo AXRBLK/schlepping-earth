@@ -52,6 +52,7 @@ export function createGlobe(canvas, opts = {}) {
     let nb = Math.min(W, H - top, 2 * Math.min(CX, W - CX) / 0.92, 2 * Math.min(CY - top, H - CY) / 0.92) * 0.44;
     refK = nb; // the size it would be without the bottom margin; "zoomed in" is judged against this
     if (c && c[2] > 0) nb = Math.max(80, Math.min(nb, H - CY - c[2])); // keep clear of the bar along the bottom
+    if (c && c[3] > 0) nb = Math.max(80, c[3]); // or an exact radius
     k = first ? nb : (k / baseK) * nb;
     baseK = nb; dirty = true;
   }
@@ -224,6 +225,7 @@ export function createGlobe(canvas, opts = {}) {
     get baseScale() { return baseK; },
     get refScale() { return refK; },
     get scale() { return k; },
+    resize,
     center,
     pause(v) { const was = running; running = !v; if (!was && running) { dirty = true; requestAnimationFrame(frame); } },
     redraw() { dirty = true; },
