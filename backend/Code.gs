@@ -170,8 +170,8 @@ function brandModel_(model) {
   return { brand: b ? b.name : String((model && model.brand_id) || '').replace(/^demo_br_/, ''), model: model ? model.name : '' };
 }
 // opts.cutout: this is a bag picture (a schlepper's bag photo or a studio shot). Those are only ever saved as
-// cutouts: transparent background, and small. opts.note is stored as the Drive file's description.
-const MAX_CUTOUT_BYTES = 400 * 1024;
+// cutouts, with a transparent background. The site shrinks and compresses them before sending (about 300 KB), so
+// size is not policed here beyond the general limit. opts.note is stored as the Drive file's description.
 function saveImage_(dataUrl, name, opts) {
   if (!dataUrl) return { url: '', id: '' };
   opts = opts || {};
@@ -181,7 +181,6 @@ function saveImage_(dataUrl, name, opts) {
   if (bytes.length > MAX_IMAGE_BYTES) throw new Error('Image is too large (3 MB max after processing)');
   if (opts.cutout) {
     if (!hasAlpha_(m[1], bytes)) throw new Error('Bag pictures are saved as cutouts only, and this one still has its background');
-    if (bytes.length > MAX_CUTOUT_BYTES) throw new Error('That bag picture is too large (400 KB max)');
   }
   const file = DriveApp.getFolderById(IMAGE_FOLDER_ID).createFile(Utilities.newBlob(bytes, m[1], name + '.' + m[1].split('/')[1]));
   if (opts.note) file.setDescription(opts.note);

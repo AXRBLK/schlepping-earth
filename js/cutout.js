@@ -80,23 +80,24 @@ export function refineCutout(src, cut, { bgMatch = 22, edge = 40 } = {}) {
   octx.putImageData(img, 0, 0);
   return out;
 }
-// Pictures are never large, whatever the original: at most 720px on the long side (set by the callers) and about
-// 300 KB. A cutout is WebP (PNG-style transparency at a fraction of the size); quality steps down until it fits.
-// Browsers that can't write WebP get PNG, shrunk until it fits.
+// Pictures are never large, whatever the original, and nothing is turned away for its size: the picture is at most
+// 720px on the long side (set by the callers), then squeezed to about 300 KB. Quality steps down first; if that
+// isn't enough the picture itself is scaled down, a step at a time, until it fits. A cutout is WebP (PNG-style
+// transparency at a fraction of the size); browsers that can't write WebP get PNG.
 const MAX_CHARS = Math.ceil(300 * 1024 * 4 / 3); // base64 characters for ~300 KB
+const shrink = (c, k) => { const n = document.createElement('canvas'); n.width = Math.max(1, Math.round(c.width * k)); n.height = Math.max(1, Math.round(c.height * k)); n.getContext('2d').drawImage(c, 0, 0, n.width, n.height); return n; };
 function encode(c, alpha) {
-  if (!alpha) { for (const q of [0.85, 0.75, 0.65]) { const j = c.toDataURL('image/jpeg', q); if (j.length <= MAX_CHARS || q === 0.65) return j; } }
-  if (c.toDataURL('image/webp', 0.9).startsWith('data:image/webp')) {
-    for (const q of [0.9, 0.82, 0.74, 0.66, 0.58]) { const w = c.toDataURL('image/webp', q); if (w.length <= MAX_CHARS || q === 0.58) return w; }
+  const webp = alpha && c.toDataURL('image/webp', 0.9).startsWith('data:image/webp');
+  const type = !alpha ? 'image/jpeg' : webp ? 'image/webp' : 'image/png';
+  const steps = !alpha ? [0.85, 0.75, 0.65] : webp ? [0.9, 0.82, 0.74, 0.66, 0.58] : [1]; // PNG has no quality setting
+  let cur = c, out = '';
+  for (let i = 0; i < 12; i++) {
+    for (const q of steps) { out = cur.toDataURL(type, q); if (out.length <= MAX_CHARS) return out; }
+    if (Math.max(cur.width, cur.height) <= 240) break; // small enough that it can only be noise; keep what we have
+    cur = shrink(cur, 0.85);
   }
-  let cur = c, png = cur.toDataURL('image/png');
-  for (let i = 0; i < 5 && png.length > MAX_CHARS; i++) {
-    const n = document.createElement('canvas'); n.width = Math.max(1, Math.round(cur.width * 0.8)); n.height = Math.max(1, Math.round(cur.height * 0.8));
-    n.getContext('2d').drawImage(cur, 0, 0, n.width, n.height); cur = n; png = cur.toDataURL('image/png');
-  }
-  return png;
+  return out;
 }
-
 // Share of a canvas that is see-through (0..1), sampled on a coarse grid.
 function clearShare(c) {
   const w = Math.min(96, c.width), h = Math.min(96, c.height), t = document.createElement('canvas'); t.width = w; t.height = h;
@@ -108,7 +109,6 @@ function clearShare(c) {
 /** @returns {Promise<{dataUrl:string, cut:boolean, error?:string}>} */
 export async function prepareBagPhoto(file, { cutout = true, onStatus = () => {}, onProgress = () => {}, model = 'isnet', bgMatch = 22, edge = 40 } = {}) {
   if (!/^image\//.test(file.type)) throw new Error('Choose an image file');
-  if (file.size > 25 * 1024 * 1024) throw new Error('That photo is over 25 MB');
   onStatus('Looks great, sprucing it up a bit…');
   const small = toCanvas(await loadBitmap(file), 1024);
   if (cutout) {
