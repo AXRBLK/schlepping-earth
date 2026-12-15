@@ -31,3 +31,4 @@ body.ab { margin: 0; background: var(--bg); color: var(--ink); overflow: auto; h
 .ab-foot { display: flex; gap: 18px; padding-top: 28px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); } .ab-foot span { margin-left: auto; }
 @media (max-width: 640px) { .ab-cols, .ab-glyphs { grid-template-columns: 1fr; } .ab-dl { grid-template-columns: 1fr; } .ab-dl dt { border-bottom: 0; padding-bottom: 0; } .ab-dl dd { padding-top: 4px; } .ab-nav .ab-back { width: 100%; } }
 html.page-scroll { height: auto; overflow: auto; } /* for browsers without :has() */
+.ab-glyph b:has(.ico.bul) { border: 0; } .ab-glyph .ico.bul { width: 40px; height: 40px; }

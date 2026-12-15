@@ -145,25 +145,29 @@ const inView = (lat, lng) => {
 const nearKm = (a, b) => d3.geoDistance([+a.lng, +a.lat], [+b.lng, +b.lat]) * 6371;
 // Line icons (inherit the text colour), used instead of emoji so they match every scheme.
 const ICO = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+// Bullets: the main glyphs are always drawn white (or black) on a solid circle, like subway line signs. The
+// colour belongs to the glyph, not to the theme, so a schlep is the same orange everywhere.
+const BULLET = { orange: ['#FF6319', '#fff'], yellow: ['#FCCC0A', '#111'], green: ['#00933C', '#fff'], red: ['#EE352E', '#fff'], blue: ['#0039A6', '#fff'], purple: ['#B933AD', '#fff'], lime: ['#6CBE45', '#111'], brown: ['#996633', '#fff'], grey: ['#808183', '#fff'] };
+const BUL = (d, colour) => { const [bg, ink] = BULLET[colour]; return `<svg class="ico bul" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${bg}"/><g transform="translate(12 12) scale(.62) translate(-12 -12)" style="color:${ink}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`; };
 const ICONS = {
   // bag: a wheeled suitcase
-  bag: ICO('<rect x="6" y="6.5" width="12" height="12.5" rx="2.5"/><path d="M9.5 6.5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2.5"/><path d="M10 10v5.5M14 10v5.5"/><circle cx="9" cy="20.8" r="1"/><circle cx="15" cy="20.8" r="1"/>'),
+  bag: BUL('<rect x="6" y="6.5" width="12" height="12.5" rx="2.5"/><path d="M9.5 6.5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2.5"/><path d="M10 10v5.5M14 10v5.5"/><circle cx="9" cy="20.8" r="1"/><circle cx="15" cy="20.8" r="1"/>', 'blue'),
   // pin: a push pin
-  pin: ICO('<g transform="rotate(35 12 12)"><path d="M9 2.5h6"/><path d="M10 2.5v4.5l-2.5 3.5h9L14 7V2.5"/><path d="M12 10.5V21"/></g>'),
+  pin: BUL('<g transform="rotate(35 12 12)"><path d="M9 2.5h6"/><path d="M10 2.5v4.5l-2.5 3.5h9L14 7V2.5"/><path d="M12 10.5V21"/></g>', 'yellow'),
   // outpost: a radio mast sending out its spot
-  outpost: ICO('<path d="M12 9.5L8 21.5M12 9.5l4 12M9.3 17.6h5.4M10.4 14.2h3.2"/><circle cx="12" cy="7.4" r="1.5" fill="currentColor" stroke="none"/><path d="M8.4 4.4a4.6 4.6 0 0 0 0 6M15.6 4.4a4.6 4.6 0 0 1 0 6M5.6 2.2a8 8 0 0 0 0 10.4M18.4 2.2a8 8 0 0 1 0 10.4"/>'),
+  outpost: BUL('<path d="M12 9.5L8 21.5M12 9.5l4 12M9.3 17.6h5.4M10.4 14.2h3.2"/><circle cx="12" cy="7.4" r="1.5" fill="currentColor" stroke="none"/><path d="M8.4 4.4a4.6 4.6 0 0 0 0 6M15.6 4.4a4.6 4.6 0 0 1 0 6M5.6 2.2a8 8 0 0 0 0 10.4M18.4 2.2a8 8 0 0 1 0 10.4"/>', 'green'),
   // schlep: a globe with a flight arc over it (look 2)
-  schlep: ICO('<circle cx="12" cy="13.5" r="7"/><path d="M5 13.5h14M12 6.5c-2.2 2-3.2 4.3-3.2 7s1 5 3.2 7c2.2-2 3.2-4.3 3.2-7s-1-5-3.2-7"/><path d="M3 8.5C6 3.5 15 2 21 5.5" stroke-dasharray="2 2.3"/><circle cx="21" cy="5.5" r="1.4" fill="currentColor" stroke="none"/>'),
-  shop: ICO('<path d="M4.5 8.5h15l-1.2 11.1a1.6 1.6 0 0 1-1.6 1.4H7.3a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M8.5 11V7.2a3.5 3.5 0 0 1 7 0V11"/>'),
-  repair: ICO('<rect x="4" y="3.5" width="10" height="2.5" rx="1"/><rect x="4" y="18" width="10" height="2.5" rx="1"/><path d="M6 6v12M12 6v12M6 10l6-2M6 14l6-2M6 17.5l6-2"/><ellipse cx="19" cy="5.2" rx=".9" ry="1.6"/><path d="M19 7.6V19l-.6 1.8"/><path d="M12 8c2.6-.4 4.4-1.6 5.6-3"/>'),
-  storage: ICO('<rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9.5 7.5V5.2a.7.7 0 0 1 .7-.7h3.6a.7.7 0 0 1 .7.7v2.3"/><path d="M8 7.5v12M16 7.5v12"/><path d="M7 21v-1.5M17 21v-1.5"/>'),
-  restaurant: ICO('<path d="M7 3v8a2 2 0 0 0 2 2v8"/><path d="M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2"/><path d="M17 21V3c-2 1.5-3 4-3 7h3"/>'),
-  cafe: ICO('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1 1 1.5 1 2.5M12 3.5c0 1 1 1.5 1 2.5"/>'),
-  fun: ICO('<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>'),
-  store: ICO('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11z"/><path d="M5.5 13v7h13v-7"/><path d="M10 20v-4h4v4"/>'),
+  schlep: BUL('<circle cx="12" cy="13.5" r="7"/><path d="M5 13.5h14M12 6.5c-2.2 2-3.2 4.3-3.2 7s1 5 3.2 7c2.2-2 3.2-4.3 3.2-7s-1-5-3.2-7"/><path d="M3 8.5C6 3.5 15 2 21 5.5" stroke-dasharray="2 2.3"/><circle cx="21" cy="5.5" r="1.4" fill="currentColor" stroke="none"/>', 'orange'),
+  shop: BUL('<path d="M4.5 8.5h15l-1.2 11.1a1.6 1.6 0 0 1-1.6 1.4H7.3a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M8.5 11V7.2a3.5 3.5 0 0 1 7 0V11"/>', 'blue'),
+  repair: BUL('<rect x="4" y="3.5" width="10" height="2.5" rx="1"/><rect x="4" y="18" width="10" height="2.5" rx="1"/><path d="M6 6v12M12 6v12M6 10l6-2M6 14l6-2M6 17.5l6-2"/><ellipse cx="19" cy="5.2" rx=".9" ry="1.6"/><path d="M19 7.6V19l-.6 1.8"/><path d="M12 8c2.6-.4 4.4-1.6 5.6-3"/>', 'orange'),
+  storage: BUL('<rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9.5 7.5V5.2a.7.7 0 0 1 .7-.7h3.6a.7.7 0 0 1 .7.7v2.3"/><path d="M8 7.5v12M16 7.5v12"/><path d="M7 21v-1.5M17 21v-1.5"/>', 'grey'),
+  restaurant: BUL('<path d="M7 3v8a2 2 0 0 0 2 2v8"/><path d="M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2"/><path d="M17 21V3c-2 1.5-3 4-3 7h3"/>', 'red'),
+  cafe: BUL('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1 1 1.5 1 2.5M12 3.5c0 1 1 1.5 1 2.5"/>', 'brown'),
+  fun: BUL('<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>', 'purple'),
+  store: BUL('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11z"/><path d="M5.5 13v7h13v-7"/><path d="M10 20v-4h4v4"/>', 'lime'),
   sun: ICO('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'),
   moon: ICO('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
-  matrix: ICO('<circle cx="7" cy="8" r="3"/><circle cx="16.5" cy="6.5" r="2"/><circle cx="15" cy="15" r="4.5"/><circle cx="6.5" cy="17" r="2.5"/>'),
+  matrix: BUL('<circle cx="7" cy="8" r="3"/><circle cx="16.5" cy="6.5" r="2"/><circle cx="15" cy="15" r="4.5"/><circle cx="6.5" cy="17" r="2.5"/>', 'purple'),
   help: ICO('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.4v.4"/><path d="M12 17h.01"/>'),
 };
 // Add buttons show + and the icon; the label slides out on hover or focus (and is always there for screen readers).
@@ -256,7 +260,11 @@ const GLYPH = {
   messenger: '<rect x="8" y="18" width="32" height="22" rx="3"/><path d="M8 26h32M4 40 14 8h20l10 32M22 30h4"/>',
 };
 const glyphFor = (cat) => GLYPH[{ 'travel pack': 'backpack', daypack: 'backpack', briefcase: 'messenger', sling: 'messenger', other: 'tote' }[cat] || cat] || GLYPH.tote;
-const glyphSvg = (cat) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">${glyphFor(cat)}</svg>`;
+// A bag with no picture shows its type as a bullet: one colour per type.
+const GLYPH_KEY = (cat) => ({ 'travel pack': 'backpack', daypack: 'backpack', briefcase: 'messenger', sling: 'messenger', other: 'tote' }[cat] || (GLYPH[cat] ? cat : 'tote'));
+// One colour per category, shared by the bullet, the matrix filter dots and the matrix lines.
+const CAT_BULLET = { backpack: 'green', 'travel pack': 'brown', daypack: 'lime', duffel: 'orange', roller: 'blue', tote: 'yellow', messenger: 'purple', briefcase: 'grey', sling: 'red', other: 'grey' };
+const glyphSvg = (cat) => { const [bg, ink] = BULLET[CAT_BULLET[cat] || 'grey']; return `<svg class="glyph-bul" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="${bg}"/><g transform="translate(24 24) scale(.6) translate(-24 -24)" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${glyphFor(cat)}</g></svg>`; };
 // Broken catalog photos fall back to Brave's thumbnail, then to the outline glyph.
 window.__schlepImgFail = (img) => {
   const next = img.dataset.thumb;
@@ -999,8 +1007,7 @@ function renderMatrix() {
 // A sphere of bags that turns like the globe. Each category gets its own patch of the sphere (its
 // hub in the middle, spokes out to its bags); the bags spread evenly over the surface. Drag to turn
 // it; it pauses while you hover a bag. The sphere's size follows how many bags the filters leave.
-const MX_CAT_COLORS = ['--neon', '--ring-1', '--ring-2', '--ring-3', '--ring-4', '--ring-5', '--c-schleper', '--c-pin', '--c-outpost'];
-const catColor = (c) => `var(${MX_CAT_COLORS[Math.max(0, CATEGORIES.indexOf(c)) % MX_CAT_COLORS.length]})`;
+const catColor = (c) => BULLET[CAT_BULLET[c] || 'grey'][0];
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 function fib(n, i) { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996323; return [Math.cos(a) * r, y, Math.sin(a) * r]; }
 function layoutMatrix(list) {
@@ -1114,7 +1121,7 @@ function spinFrame(now) {
   g.setLineDash([3, 4]); g.strokeStyle = css.getPropertyValue('--dim').trim();
   for (const [a, b] of mx.bridges || []) { const p = hubP.get(a.cat), q = hubP.get(b.cat); if (p.z < 0 && q.z < 0) continue; g.globalAlpha = 0.18; g.beginPath(); g.moveTo(p.X, p.Y); g.lineTo(q.X, q.Y); g.stroke(); }
   g.setLineDash([]);
-  const colorOf = new Map(mx.hubs.map((h) => [h.cat, css.getPropertyValue(h.color.slice(4, -1)).trim()]));
+  const colorOf = new Map(mx.hubs.map((h) => [h.cat, h.color]));
   for (const n of mx.nodes) {
     const p = P(n.cur), h = hubP.get(n.cat); n.p = p;
     g.globalAlpha = p.z > 0 ? 0.42 : 0.08; g.strokeStyle = colorOf.get(n.cat); g.beginPath(); g.moveTo(h.X, h.Y); g.lineTo(p.X, p.Y); g.stroke();
