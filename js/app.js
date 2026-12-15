@@ -935,7 +935,7 @@ function renderDrawer() {
 // Every bag model floats in space as its picture, clustered by category. Size shows how many
 // carry it, km carried, or bag score. Filters: style tags, material, colour, capacity.
 const CAP_RANGES = [['s', '≤20L', 0, 20], ['m', '21–35L', 21, 35], ['l', '36–45L', 36, 45], ['xl', '46L+', 46, 999]];
-const mx = { open: false, size: 'count', cats: new Set(), tags: new Set(), mats: new Set(), colors: new Set(), caps: new Set(), offers: new Set(), pick: null, rot: { lam: 0.6, phi: -0.32 }, R: 0, Rt: 0, nodes: [], hubs: [] };
+const mx = { open: false, size: 'count', cats: new Set(), brands: new Set(), brandsOpen: false, tags: new Set(), mats: new Set(), colors: new Set(), caps: new Set(), offers: new Set(), pick: null, rot: { lam: 0.6, phi: -0.32 }, R: 0, Rt: 0, nodes: [], hubs: [] };
 function matrixModels() {
   const byModel = new Map();
   for (const b of world.bags) {
@@ -955,6 +955,7 @@ const capOf = (b, m) => +(b.capacity_l || m.capacity_l || 0);
 function passes(x) {
   const m = x.m;
   if (mx.cats.size && !mx.cats.has(m.category || 'other')) return false;
+  if (mx.brands.size && !mx.brands.has(m.brand_id)) return false;
   if (mx.tags.size && !tagsOfModel(m).some((g) => mx.tags.has(g))) return false;
   // per-bag fields: the model shows if any of its bags matches every active filter
   return x.bags.some((b) => (!mx.mats.size || mx.mats.has(b.material || m.material)) && (!mx.colors.size || mx.colors.has(b.color))
@@ -985,7 +986,11 @@ function renderMatrix() {
   const all = matrixModels(); mx.total = all.length; const tagsAll = [...new Set(all.flatMap((x) => tagsOfModel(x.m)))].sort();
   const sizeBtn = (k, l) => `<button class="${mx.size === k ? 'on' : ''}" data-mx="size" data-k="${k}" aria-pressed="${mx.size === k}">${esc(l)}</button>`;
   const fchip = (set, k, label, extra = '') => `<button class="chip ${mx[set].has(k) ? 'active' : ''}" data-mx="${set}" data-k="${esc(k)}" aria-pressed="${mx[set].has(k)}">${extra}${esc(label)}</button>`;
-  const active = mx.cats.size + mx.tags.size + mx.mats.size + mx.colors.size + mx.caps.size + mx.offers.size;
+  const active = mx.cats.size + mx.brands.size + mx.tags.size + mx.mats.size + mx.colors.size + mx.caps.size + mx.offers.size;
+  // Brands: each one once, most models first. The first eight show; the rest sit behind "more" (picked ones always show).
+  const bCount = new Map(); all.forEach((x) => bCount.set(x.m.brand_id, (bCount.get(x.m.brand_id) || 0) + 1));
+  const brandsAll = [...bCount.keys()].filter((id) => B.get(id)).sort((a, b) => bCount.get(b) - bCount.get(a) || B.get(a).name.localeCompare(B.get(b).name));
+  const BRAND_TOP = 8, brandsShown = mx.brandsOpen ? brandsAll : brandsAll.filter((id, i) => i < BRAND_TOP || mx.brands.has(id)), brandsHidden = brandsAll.length - brandsShown.length;
   const catsAll = [...new Set(all.map((x) => x.m.category || 'other'))].sort((a, b) => catName(a).localeCompare(catName(b)));
   const space = $('#mx-space');
   el.innerHTML = `<div class="mx-top"><div><div class="mono dim">${esc(t('Bag matrix'))}</div><h2>${esc(t('A world of bags'))}</h2></div>
@@ -993,6 +998,7 @@ function renderMatrix() {
       </div>
     <div class="mx-filters">
       <div class="dlabel">${esc(t('Category'))}</div><div class="chips">${catsAll.map((c) => `<button class="chip ${mx.cats.has(c) ? 'active' : ''}" data-mx="cats" data-k="${esc(c)}" aria-pressed="${mx.cats.has(c)}" style="--cc:${catColor(c)}"><i class="catdot"></i>${esc(catName(c))}</button>`).join('')}</div>
+      <div class="dlabel">${esc(t('Brand'))}</div><div class="chips mx-brands">${brandsShown.map((id) => `<button class="chip ${mx.brands.has(id) ? 'active' : ''}" data-mx="brands" data-k="${esc(id)}" aria-pressed="${mx.brands.has(id)}">${esc(B.get(id).name)}<span class="n">${bCount.get(id)}</span></button>`).join('')}${brandsHidden > 0 ? `<button class="chip more" data-mx="brandsmore" aria-expanded="false">+${brandsHidden} ${esc(t('more'))}</button>` : mx.brandsOpen && brandsAll.length > BRAND_TOP ? `<button class="chip more" data-mx="brandsmore" aria-expanded="true">${esc(t('Show fewer'))}</button>` : ''}</div>
       <div class="dlabel">${esc(t('Open to'))}</div><div class="chips">${fchip('offers', 'trade', t('Trade'))}${fchip('offers', 'sell', t('Sell'))}</div>
       <div class="dlabel">${esc(t('Capacity'))}</div><div class="chips">${CAP_RANGES.map(([k, l]) => fchip('caps', k, l)).join('')}</div>
       <div class="dlabel">${esc(t('Colour'))}</div><div class="swatches">${BAG_COLORS.map((c) => `<button class="sw ${mx.colors.has(c) ? 'on' : ''}" data-mx="colors" data-k="${c}" aria-pressed="${mx.colors.has(c)}" aria-label="${esc(t(c))}" title="${esc(t(c))}" style="--sw:${COLOR_HEX[c]}"></button>`).join('')}</div>
@@ -1315,8 +1321,9 @@ document.addEventListener('click', (e) => {
   switch (b.dataset.mx) {
     case 'close': closeMatrix(); break;
     case 'size': mx.size = k; renderMatrix(); break;
-    case 'cats': case 'tags': case 'mats': case 'colors': case 'caps': case 'offers': { const set = mx[b.dataset.mx]; set.has(k) ? set.delete(k) : set.add(k); mx.pick = null; renderMatrix(); break; }
-    case 'clear': ['cats', 'tags', 'mats', 'colors', 'caps', 'offers'].forEach((q) => mx[q].clear()); renderMatrix(); break;
+    case 'brandsmore': mx.brandsOpen = !mx.brandsOpen; renderMatrix(); break;
+    case 'cats': case 'brands': case 'tags': case 'mats': case 'colors': case 'caps': case 'offers': { const set = mx[b.dataset.mx]; set.has(k) ? set.delete(k) : set.add(k); mx.pick = null; renderMatrix(); break; }
+    case 'clear': ['cats', 'brands', 'tags', 'mats', 'colors', 'caps', 'offers'].forEach((q) => mx[q].clear()); renderMatrix(); break;
     case 'pick': mx.pick = k; showPick(); openBagProfile(k); break;
     case 'person': closeMatrix(); select(k); break;
     case 'globe': { closeMatrix(); const fake = document.createElement('button'); fake.dataset.act = 'filter'; fake.dataset.t = 'model'; fake.dataset.v = k; document.body.appendChild(fake); fake.click(); fake.remove(); break; }
