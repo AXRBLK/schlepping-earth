@@ -971,3 +971,12 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
   #matrix .mx-filters { display: none; grid-column: 1; grid-row: 2; align-self: start; z-index: 200; min-height: 25vh; min-height: 25dvh; max-height: 50vh; max-height: 50dvh; background: var(--bg); border-right: 0; border-bottom: 1px solid var(--line); box-shadow: 0 12px 24px rgba(0, 0, 0, .35); overscroll-behavior: contain; }
   #matrix.filters-open .mx-filters { display: flex; }
 }
+/* Phone: Globe/Matrix switch as a full-width row at twice the size; "Top lists" only belongs to the globe */
+@media (max-width: 600px) {
+  #view-toggle { flex: 1 1 100%; margin-left: 0; }
+  #view-toggle button { flex: 1 1 0; height: 52px; padding: 0; justify-content: center; gap: 10px; font-size: 14px; }
+  #view-toggle span { display: inline; }
+  #view-toggle .ico, #view-toggle .ico.bul { width: 28px; height: 28px; }
+}
+html.matrix-open [data-act="toggle-feed"] { display: none !important; }
+@media (max-width: 380px) { #actions { gap: 6px; } #actions button { padding-left: 9px; padding-right: 9px; } }
