@@ -951,3 +951,6 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 .mx-brands .chip .n { margin-left: 6px; font: 10px var(--mono); color: var(--dim); }
 .mx-brands .chip.active .n { color: inherit; opacity: .75; }
 .mx-brands .chip.more { border-style: dashed; color: var(--dim); }
+
+/* Admin: delete a sample copy from the bag profile */
+.bagprof .row .pts .bp-del { display: block; margin: 6px 0 0 auto; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; white-space: nowrap; }
