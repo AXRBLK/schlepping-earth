@@ -954,3 +954,20 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 
 /* Admin: delete a sample copy from the bag profile */
 .bagprof .row .pts .bp-del { display: block; margin: 6px 0 0 auto; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; white-space: nowrap; }
+
+/* Matrix on a phone: filters start hidden and open as a sheet over the bags (a quarter to half the screen) */
+.mx-filterbtn { display: none; }
+@media (max-width: 900px) {
+  #matrix { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  #matrix .mx-top { min-height: 0; flex-wrap: wrap; gap: 8px 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  #matrix .mx-top > div:first-child { flex: 1 1 100%; }
+  #matrix .mx-top h2 { font-size: 20px; margin: 0; }
+  #matrix .mx-top .mx-sizewrap { position: static; transform: none; margin-left: auto; order: 3; }
+  .mx-filterbtn { display: inline-flex; align-items: center; gap: 8px; order: 2; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 8px 12px; background: transparent; color: var(--ink); border: 1px solid var(--line); cursor: pointer; }
+  .mx-filterbtn[aria-expanded="true"] { background: var(--neon); border-color: var(--neon); color: var(--bg); }
+  .mx-filterbtn .n { min-width: 18px; padding: 1px 5px; background: var(--neon); color: var(--bg); text-align: center; }
+  .mx-filterbtn[aria-expanded="true"] .n { background: var(--bg); color: var(--neon); }
+  #matrix .mx-space { grid-column: 1; grid-row: 2; }
+  #matrix .mx-filters { display: none; grid-column: 1; grid-row: 2; align-self: start; z-index: 200; min-height: 25vh; min-height: 25dvh; max-height: 50vh; max-height: 50dvh; background: var(--bg); border-right: 0; border-bottom: 1px solid var(--line); box-shadow: 0 12px 24px rgba(0, 0, 0, .35); overscroll-behavior: contain; }
+  #matrix.filters-open .mx-filters { display: flex; }
+}

@@ -444,7 +444,7 @@ if (document.fonts) document.fonts.ready.then(() => fitSearch());
 function renderTop() {
   applyScheme();
   const m = me(), a = [];
-  a.push(`<button class="only-mobile" data-act="toggle-feed">${esc(t('Top'))}</button>`);
+  a.push(`<button class="only-mobile" data-act="toggle-feed">${esc(t('Top lists'))}</button>`);
   if (m) a.push(`<button data-act="my-trunk">${esc(t('My trunk'))}</button><button class="ghost" data-act="sign-out" title="${esc(t('Sign out'))}" aria-label="${esc(t('Sign out'))}">⏻</button>`);
   else if (state.signedIn) a.push(`<button class="primary" data-act="edit-profile">${esc(t('Set your home base'))}</button><button class="ghost" data-act="sign-out" title="${esc(t('Sign out'))}" aria-label="${esc(t('Sign out'))}">⏻</button>`);
   else a.push(`<button class="primary" data-act="sign-in">${esc(LOCAL ? t('Try it as a schlepper') : t('Sign in'))}</button>`);
@@ -992,11 +992,13 @@ function renderMatrix() {
   const brandsAll = [...bCount.keys()].filter((id) => B.get(id)).sort((a, b) => bCount.get(b) - bCount.get(a) || B.get(a).name.localeCompare(B.get(b).name));
   const BRAND_TOP = 8, brandsShown = mx.brandsOpen ? brandsAll : brandsAll.filter((id, i) => i < BRAND_TOP || mx.brands.has(id)), brandsHidden = brandsAll.length - brandsShown.length;
   const catsAll = [...new Set(all.map((x) => x.m.category || 'other'))].sort((a, b) => catName(a).localeCompare(catName(b)));
-  const space = $('#mx-space');
+  const space = $('#mx-space'), fScroll = ($('.mx-filters', el) || {}).scrollTop || 0;
+  el.classList.toggle('filters-open', !!mx.filtersOpen);
   el.innerHTML = `<div class="mx-top"><div><div class="mono dim">${esc(t('Bag matrix'))}</div><h2>${esc(t('A world of bags'))}</h2></div>
       <div class="mx-sizewrap"><span class="mx-sizelabel mono" aria-hidden="true">${esc(t('Size'))}<svg viewBox="0 0 8 12" width="6" height="9"><path d="M1.5 1.5L6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="seg mx-size" role="group" aria-label="${esc(t('Bubble size'))}">${sizeBtn('count', t('Carried by'))}${sizeBtn('km', t('Km'))}${sizeBtn('score', t('Score'))}</div></div>
+      <button type="button" class="mx-filterbtn" data-mx="filterstoggle" aria-expanded="${!!mx.filtersOpen}" aria-controls="mx-filters">${esc(mx.filtersOpen ? t('Hide filters') : t('Filters'))}${active ? `<span class="n">${active}</span>` : ''}</button>
       </div>
-    <div class="mx-filters">
+    <div class="mx-filters" id="mx-filters">
       <div class="dlabel">${esc(t('Category'))}</div><div class="chips">${catsAll.map((c) => `<button class="chip ${mx.cats.has(c) ? 'active' : ''}" data-mx="cats" data-k="${esc(c)}" aria-pressed="${mx.cats.has(c)}" style="--cc:${catColor(c)}"><i class="catdot"></i>${esc(catName(c))}</button>`).join('')}</div>
       <div class="dlabel">${esc(t('Brand'))}</div><div class="chips mx-brands">${brandsShown.map((id) => `<button class="chip ${mx.brands.has(id) ? 'active' : ''}" data-mx="brands" data-k="${esc(id)}" aria-pressed="${mx.brands.has(id)}">${esc(B.get(id).name)}<span class="n">${bCount.get(id)}</span></button>`).join('')}${brandsHidden > 0 ? `<button class="chip more" data-mx="brandsmore" aria-expanded="false">+${brandsHidden} ${esc(t('more'))}</button>` : mx.brandsOpen && brandsAll.length > BRAND_TOP ? `<button class="chip more" data-mx="brandsmore" aria-expanded="true">${esc(t('Show fewer'))}</button>` : ''}</div>
       <div class="dlabel">${esc(t('Open to'))}</div><div class="chips">${fchip('offers', 'trade', t('Trade'))}${fchip('offers', 'sell', t('Sell'))}</div>
@@ -1007,6 +1009,7 @@ function renderMatrix() {
       ${active ? `<button class="small" data-mx="clear">${esc(t('Clear filters'))} (${active})</button>` : ''}
     </div>
     <div class="mx-space" id="mx-space"></div>`;
+  $('.mx-filters', el).scrollTop = fScroll;
   if (space) el.replaceChild(space, $('#mx-space', el)); // keep the bags' elements so they glide instead of redrawing
   layoutMatrix(all.filter(passes));
 }
@@ -1321,6 +1324,7 @@ document.addEventListener('click', (e) => {
   switch (b.dataset.mx) {
     case 'close': closeMatrix(); break;
     case 'size': mx.size = k; renderMatrix(); break;
+    case 'filterstoggle': mx.filtersOpen = !mx.filtersOpen; renderMatrix(); break;
     case 'brandsmore': mx.brandsOpen = !mx.brandsOpen; renderMatrix(); break;
     case 'cats': case 'brands': case 'tags': case 'mats': case 'colors': case 'caps': case 'offers': { const set = mx[b.dataset.mx]; set.has(k) ? set.delete(k) : set.add(k); mx.pick = null; renderMatrix(); break; }
     case 'clear': ['cats', 'brands', 'tags', 'mats', 'colors', 'caps', 'offers'].forEach((q) => mx[q].clear()); renderMatrix(); break;
