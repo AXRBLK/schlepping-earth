@@ -294,7 +294,7 @@ input.caps { font-size: 12px; font-weight: 300; letter-spacing: .14em; }
 input.caps::placeholder { font-weight: 300; letter-spacing: .14em; }
 .scan-wrap { position: relative; width: 216px; height: 216px; overflow: hidden; }
 .scan-wrap .scan-loop { display: block; }
-.scan-bar { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--neon); box-shadow: 0 0 10px var(--neon); will-change: transform; animation: scanbar 1.4s linear infinite alternate; }
+.scan-bar { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--admin, #39ff14); box-shadow: 0 0 10px var(--admin, #39ff14); will-change: transform; animation: scanbar 1.4s linear infinite alternate; }
 .scan-wrap.done .scan-bar { display: none; }
 @keyframes scanbar { from { transform: translateY(0); } to { transform: translateY(213px); } }
 .how summary { cursor: pointer; font: 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }

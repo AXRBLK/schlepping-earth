@@ -1265,8 +1265,7 @@ function openStudioForm(modelId, color) {
     try { await call('addStudioShot', { model_id: modelId, color: f.color.value, image_data: photo }); await anim.finish(); }
     catch (e) { anim.fail(); throw e; }
     finally { delete dlg.dataset.saving; }
-    bp.id = modelId; bp.color = f.color.value; render(); if (mx.open) renderMatrix(); toast(t('Studio shot added'));
-    setTimeout(() => openBagProfile(modelId, true), 0);
+    bp.id = modelId; bp.color = f.color.value; render(); if (mx.open) renderMatrix(); toast(t('Studio shot added')); // and straight back to wherever the bag was opened from (the matrix, usually)
   }, { admin: true });
   backToBag(form, modelId);
   const take = async (file) => {
