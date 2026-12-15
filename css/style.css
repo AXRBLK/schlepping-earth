@@ -943,9 +943,10 @@ svg.glyph-bul { width: 72%; height: 72%; max-width: 160px; max-height: 160px; }
 .mb .tinted { filter: none; } .mb svg.glyph-bul { width: 100%; height: 100%; }
 .bag-pick .bp-img svg.glyph-bul { width: 52px; height: 52px; }
 /* While saving, the dialog shrinks to just the progress picture instead of keeping the tall form's size. */
-dialog[data-saving] { width: fit-content; min-width: min(340px, 92vw); max-width: 92vw; }
+dialog[data-saving] { width: fit-content; min-width: 0; max-width: 92vw; }
 dialog[data-saving] > form { display: none; }
-dialog[data-saving] > .pixel-save { position: static !important; height: auto !important; top: auto !important; padding: 30px 44px 34px; }
+dialog[data-saving] > .pixel-save { position: static !important; height: auto !important; top: auto !important; padding: 44px; margin: 0; box-sizing: content-box; }
+dialog[data-saving] > .pixel-save > * { margin: 0; }
 /* matrix brand filter */
 .mx-brands .chip .n { margin-left: 6px; font: 10px var(--mono); color: var(--dim); }
 .mx-brands .chip.active .n { color: inherit; opacity: .75; }
