@@ -439,6 +439,13 @@ function centerToggle() {
   }
 }
 window.addEventListener('resize', () => fitSearch());
+// Phone: the header is one row; everything but the Globe/Matrix switch lives behind the menu button.
+function setMenu(open) { document.documentElement.classList.toggle('menu-open', open); const mb = $('#menu-btn'); if (mb) mb.setAttribute('aria-expanded', String(open)); }
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#menu-btn')) { setMenu(!document.documentElement.classList.contains('menu-open')); return; }
+  if (document.documentElement.classList.contains('menu-open') && (!e.target.closest('#actions') || e.target.closest('#actions button'))) setMenu(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 // widths change when the fonts arrive or labels translate, so re-centre the Globe/Matrix switch then too
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => centerToggle()); ['#view-toggle', '#actions', '#top .search'].forEach((q) => { const el = document.querySelector(q); if (el) ro.observe(el); }); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitSearch());
@@ -468,6 +475,7 @@ function renderTop() {
   $('[data-act="zoom-in"]').setAttribute('aria-label', t('Zoom in'));
   $('[data-act="zoom-out"]').setAttribute('aria-label', t('Zoom out'));
   $('.wordmark').title = t('Back to the whole world');
+  if ($('#menu-btn')) $('#menu-btn').setAttribute('aria-label', t('Menu'));
   $('#filter-chip').innerHTML = state.filter ? `<button class="chip active filter-on" data-act="clear-filter" aria-label="${esc(t('Clear filter'))}: ${esc(filterLabel(state.filter))}"><span class="lbl">${esc(filterLabel(state.filter))} ✕</span><span class="clr">${esc(t('Clear filter'))} ✕</span></button>` : '';
   const banner = $('#demo-banner');
   banner.hidden = !DEMO;

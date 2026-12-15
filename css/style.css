@@ -971,18 +971,19 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
   #matrix .mx-filters { display: none; grid-column: 1; grid-row: 2; align-self: start; z-index: 200; min-height: 25vh; min-height: 25dvh; max-height: 50vh; max-height: 50dvh; background: var(--bg); border-right: 0; border-bottom: 1px solid var(--line); box-shadow: 0 12px 24px rgba(0, 0, 0, .35); overscroll-behavior: contain; }
   #matrix.filters-open .mx-filters { display: flex; }
 }
-/* Phone: Globe/Matrix switch as a full-width row at twice the size; "Top lists" only belongs to the globe */
+/* Phone: Globe/Matrix switch, compact and icons only; "Top lists" only belongs to the globe */
 @media (max-width: 600px) {
-  #view-toggle { flex: 1 1 100%; margin-left: 0; }
-  #view-toggle button { flex: 1 1 0; height: 52px; padding: 0; justify-content: center; gap: 10px; font-size: 14px; }
-  #view-toggle span { display: inline; }
-  #view-toggle .ico, #view-toggle .ico.bul { width: 28px; height: 28px; }
+  #view-toggle button { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  #view-toggle span { display: none; }
+  #view-toggle .ico, #view-toggle .ico.bul { width: 22px; height: 22px; }
 }
 html.matrix-open [data-act="toggle-feed"] { display: none !important; }
 @media (max-width: 380px) { #actions { gap: 6px; } #actions button { padding-left: 9px; padding-right: 9px; } }
 /* Phone: nothing may pan sideways. The legend wraps instead of running off the left edge, and the page itself can't scroll. */
-html:not(.page-scroll), html:not(.page-scroll) body { overflow: clip; overscroll-behavior: none; }
-html:not(.page-scroll) body { position: fixed; inset: 0; width: 100%; }
+@media (max-width: 900px) {
+  html:not(.page-scroll), html:not(.page-scroll) body { overflow: clip; overscroll-behavior: none; }
+  html:not(.page-scroll) body { position: fixed; inset: 0; width: 100%; }
+}
 @media (max-width: 900px) {
   #hud { max-width: calc(100vw - 28px); }
   .hud-left { min-width: 0; flex: 1 1 auto; flex-wrap: wrap; }
@@ -992,3 +993,22 @@ html:not(.page-scroll) body { position: fixed; inset: 0; width: 100%; }
 }
 /* Phone: no search bar */
 @media (max-width: 600px) { #top .search { display: none !important; } }
+
+/* Phone header: one row. Logo mark, Globe/Matrix switch, menu button; the rest opens from the menu. */
+#menu-btn { display: none; }
+@media (max-width: 600px) {
+  #top { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; align-items: center; }
+  #top .brandbox { flex: none; }
+  #top .brandbox .wm, #top #tagline { display: none; }
+  #top .brandbox .mark { width: 40px; height: 40px; }
+  #top #boot-status { position: absolute; left: 60px; top: 50%; transform: translateY(-50%); max-width: 40vw; }
+  #top #view-toggle { order: 2; margin-left: auto; flex: none; }
+  #menu-btn { order: 3; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; flex: none; pointer-events: auto; background: var(--panel); border: 1px solid var(--line); color: var(--ink); }
+  #menu-btn .ico { width: 22px; height: 22px; }
+  html.menu-open #menu-btn { background: var(--neon); border-color: var(--neon); color: var(--bg); }
+  #top #actions { display: none; position: absolute; top: calc(100% + 4px); right: 10px; margin: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 10px; min-width: 210px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 12px 24px rgba(0, 0, 0, .4); pointer-events: auto; z-index: 70; }
+  html.menu-open #top #actions { display: flex; }
+  #top #actions button { width: 100%; min-height: 44px; justify-content: center; text-align: center; }
+}
+@media (max-width: 600px) { html.menu-open #top { z-index: 80; } }
+@media (max-width: 600px) { #top #actions button.ghost { gap: 10px; } #top #actions button.ghost[aria-label]::after { content: attr(aria-label); font: inherit; } }
