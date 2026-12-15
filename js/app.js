@@ -406,6 +406,8 @@ function taglineText(src) {
   if (first === src) return src;                        // translation still loading
   return /schle?p+ing/i.test(first) ? t(carryVersion(src)) : first; // German "Schleppens" counts as translated
 }
+// Keep --top-h true whenever the header's height changes (fonts landing, buttons wrapping, phone rotation).
+if (typeof ResizeObserver !== 'undefined') { let seen = 0; new ResizeObserver(() => { const t = $('#top'); if (!t) return; const h = t.getBoundingClientRect().bottom | 0; if (h !== seen) { seen = h; fitSearch(); } }).observe(document.getElementById('top') || document.documentElement); }
 // The search box sits centred in the header, unless the buttons (long in some languages) would
 // run into it; then it takes the space between the logo and the buttons instead.
 function fitSearch() {

@@ -980,3 +980,15 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 }
 html.matrix-open [data-act="toggle-feed"] { display: none !important; }
 @media (max-width: 380px) { #actions { gap: 6px; } #actions button { padding-left: 9px; padding-right: 9px; } }
+/* Phone: nothing may pan sideways. The legend wraps instead of running off the left edge, and the page itself can't scroll. */
+html:not(.page-scroll), html:not(.page-scroll) body { overflow: clip; overscroll-behavior: none; }
+html:not(.page-scroll) body { position: fixed; inset: 0; width: 100%; }
+@media (max-width: 900px) {
+  #hud { max-width: calc(100vw - 28px); }
+  .hud-left { min-width: 0; flex: 1 1 auto; flex-wrap: wrap; }
+  #legend { flex-wrap: wrap; gap: 6px 12px; min-width: 0; }
+  .hud-right { flex: none; }
+  body.feed-open #feed { top: calc(var(--top-h, 104px) + 8px); }
+}
+/* Phone: no search bar */
+@media (max-width: 600px) { #top .search { display: none !important; } }
