@@ -167,7 +167,7 @@ const ICONS = {
   store: BUL('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11z"/><path d="M5.5 13v7h13v-7"/><path d="M10 20v-4h4v4"/>', 'lime'),
   sun: ICO('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'),
   moon: ICO('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
-  matrix: BUL('<circle cx="7" cy="8" r="3"/><circle cx="16.5" cy="6.5" r="2"/><circle cx="15" cy="15" r="4.5"/><circle cx="6.5" cy="17" r="2.5"/>', 'purple'),
+  matrix: BUL('<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 6a6 6 0 1 1-6 6"/><path d="M12 2a10 10 0 0 1 10 10"/><path d="M2 12a10 10 0 0 0 10 10"/><circle cx="6" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="22" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="22" r="1.6" fill="currentColor" stroke="none"/>', 'purple'),
   help: ICO('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.4v.4"/><path d="M12 17h.01"/>'),
 };
 // Add buttons show + and the icon; the label slides out on hover or focus (and is always there for screen readers).
