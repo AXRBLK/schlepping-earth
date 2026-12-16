@@ -1090,3 +1090,8 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 @media (max-width: 900px) {
   .mx-clearbtn { display: inline-flex; align-items: center; order: 2; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 8px 12px; background: color-mix(in srgb, var(--neon) 14%, transparent); color: var(--neon); border: 1px solid color-mix(in srgb, var(--neon) 55%, transparent); cursor: pointer; }
 }
+/* Dialogs always fit inside the visible window, with breathing room top and bottom. On phones "vh" is the height
+   with the browser bars hidden, so a 88vh dialog runs under them; "dvh" is what's actually visible. */
+dialog, #modal:has(.bagprof) { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow: auto; overscroll-behavior: contain; }
+@media (min-height: 700px) { dialog, #modal:has(.bagprof) { max-height: min(90vh, calc(100dvh - 48px)); } }
+#modal { inset: 0; margin: auto; }
