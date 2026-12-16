@@ -5,6 +5,7 @@
 //   Live: real schlepers only.   Demo (default): real schlepers plus the sample world.
 // Both answer call(action, payload) with a full "world" snapshot, which keeps the
 // client simple at MVP scale. Mirror any rule change here in backend/Code.gs.
+import { norm, capIn, sameModel } from './modelkey.js';
 import { demoWorld } from './data/seed.js';
 import { slug } from './data/catalog.js';
 import { CUTOUTS } from './data/cutouts.js';
@@ -59,7 +60,7 @@ function adopt(w) {
 
 export async function call(action, payload = {}) {
   const res = LOCAL ? demoCall(action, payload) : await remoteCall(action, payload);
-  if (!res.ok) throw new Error(res.error || 'Something went wrong');
+  if (!res.ok) throw Object.assign(new Error(res.error || 'Something went wrong'), res.exists ? { exists: res.exists } : {});
   return adopt(res.world);
 }
 
@@ -69,7 +70,7 @@ export async function authCall(action, payload = {}, token = null) {
   const r = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, payload, idToken: token }), redirect: 'follow' });
   if (!r.ok) throw new Error('Backend returned HTTP ' + r.status);
   const res = await r.json();
-  if (!res.ok) throw new Error(res.error || 'Something went wrong');
+  if (!res.ok) throw Object.assign(new Error(res.error || 'Something went wrong'), res.exists ? { exists: res.exists } : {});
   return res;
 }
 export const getToken = () => idToken;
@@ -282,10 +283,11 @@ function demoCall(action, p) {
     case 'addBag': {
       const bn = str(p.brand_name, 60), mn = str(p.model_name, 80);
       if (!bn || !mn) return fail('Brand and model are required');
-      let brand = db.brands.find((b) => b.name.toLowerCase() === bn.toLowerCase());
+      let model = p.model_id ? db.models.find((m) => m.id === p.model_id) : null; // picked from the suggestions
+      let brand = model ? db.brands.find((b) => b.id === model.brand_id) : db.brands.find((b) => norm(b.name) === norm(bn));
       if (!brand) { brand = { id: uid('br'), name: bn, created_by: demoMe, created_at: today() }; db.brands.push(brand); }
-      let model = db.models.find((m) => m.brand_id === brand.id && m.name.toLowerCase() === mn.toLowerCase());
       const dm = bagDetails(p);
+      if (!model) model = db.models.find((m) => sameModel(m, brand.id, mn, dm.capacity_l || capIn(mn)));
       if (!model) { model = { id: uid('md'), brand_id: brand.id, name: mn, category: str(p.category, 30) || 'other', style_tags: cleanTags(p.style_tags), created_by: demoMe, created_at: today(), material: dm.material, capacity_l: dm.capacity_l }; db.models.push(model); }
       else {
         if (cleanTags(p.style_tags)) model.style_tags = cleanTags([model.style_tags, p.style_tags].join(','));
@@ -296,11 +298,28 @@ function demoCall(action, p) {
       break;
     }
     case 'updateBag': {
-      const bag = db.bags.find((b) => b.id === p.id && b.schleper_id === demoMe);
+      // In the sandbox you are the admin, so every bag can be edited (as on the real site for admins).
+      const bag = db.bags.find((b) => b.id === p.id);
       if (!bag) return fail('You can only edit bags in your own trunk');
-      bag.nickname = str(p.nickname, 40); bag.places = cleanPlaces(p.places);
+      if ('nickname' in p) bag.nickname = str(p.nickname, 40);
+      if ('places' in p) bag.places = cleanPlaces(p.places);
       if ('private' in p) bag.private = p.private ? 'TRUE' : '';
-      if ('color' in p || 'material' in p || 'capacity_l' in p) Object.assign(bag, bagDetails(p));
+      if ('color' in p) bag.color = bagDetails(p).color;
+      if (p.model_id && p.model_id !== bag.model_id) { if (!db.models.some((m) => m.id === p.model_id)) return fail('That bag isn’t in the catalog'); bag.model_id = p.model_id; }
+      if (p.remove_photo) bag.image_url = '';
+      else if (p.image_data) bag.image_url = p.image_data;
+      break;
+    }
+    case 'updateModel': {
+      const model = db.models.find((m) => m.id === p.model_id);
+      if (!model) return fail('That bag isn’t in the catalog');
+      const bn = str(p.brand_name, 60), mn = str(p.model_name, 80), dm = bagDetails(p), nu = Math.round(Number(p.new_usd));
+      if (!bn || !mn) return fail('Brand and model are required');
+      let brand = db.brands.find((b) => norm(b.name) === norm(bn));
+      if (!brand) { brand = { id: uid('br'), name: bn, created_by: demoMe, created_at: today() }; db.brands.push(brand); }
+      const clash = db.models.find((m) => m.id !== model.id && sameModel(m, brand.id, mn, dm.capacity_l || capIn(mn)));
+      if (clash) return { ok: false, error: `That bag is already in the catalog as ${brand.name} ${clash.name}${clash.capacity_l ? ` (${clash.capacity_l}L)` : ''}.`, exists: clash.id };
+      Object.assign(model, { brand_id: brand.id, name: mn, category: str(p.category, 30) || model.category, style_tags: cleanTags(p.style_tags), material: dm.material, capacity_l: dm.capacity_l || capIn(mn), new_usd: nu >= 1 && nu <= 100000 ? nu : '', updated_by: demoMe, updated_at: today() });
       break;
     }
     case 'deleteBag': db.bags = db.bags.filter((b) => !(b.id === p.id && b.schleper_id === demoMe)); db.repairs = (db.repairs || []).filter((r) => r.bag_id !== p.id); break;
@@ -432,7 +451,7 @@ function demoCall(action, p) {
       if (p.condition) { const c = cleanCondition(p.condition); if (!c) return fail('Fill in all five condition fields, with a comment wherever the answer isn’t none or no'); bag.condition = c; }
       if (v && !cleanCondition(bag.condition)) return fail('Describe the bag’s condition first');
       if ('asking_usd' in p) bag.asking_usd = money(p.asking_usd);
-      if ('new_usd' in p) bag.new_usd = money(p.new_usd);
+      if ('new_usd' in p) { bag.new_usd = money(p.new_usd); const md = bag.new_usd && db.models.find((m) => m.id === bag.model_id); if (md) md.new_usd = bag.new_usd; }
       bag.open_to = v;
       break;
     }

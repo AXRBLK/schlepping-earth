@@ -16,7 +16,7 @@ const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const COLS = {
   Schlepers: ['id', 'google_sub', 'email', 'handle', 'display_name', 'avatar_url', 'bio', 'home_city', 'home_lat', 'home_lng', 'created_at', 'lang', 'home_cc', 'scheme', 'banned'],
   Brands: ['id', 'name', 'created_by', 'created_at'],
-  Models: ['id', 'brand_id', 'name', 'category', 'style_tags', 'created_by', 'created_at', 'image_url', 'image_thumb', 'image_page', 'image_credit', 'material', 'capacity_l'],
+  Models: ['id', 'brand_id', 'name', 'category', 'style_tags', 'created_by', 'created_at', 'image_url', 'image_thumb', 'image_page', 'image_credit', 'material', 'capacity_l', 'new_usd', 'updated_by', 'updated_at'],
   Bags: ['id', 'schleper_id', 'model_id', 'nickname', 'notes', 'image_url', 'image_file_id', 'created_at', 'places', 'private', 'color', 'material', 'capacity_l', 'open_to', 'condition', 'asking_usd', 'new_usd'],
   Deals: ['id', 'bag_id', 'seller_id', 'buyer_id', 'kind', 'message', 'offer_usd', 'status', 'seller_done', 'buyer_done', 'created_at', 'updated_at', 'ship'],
   Sessions: ['id', 'token_hash', 'email', 'created_at', 'expires_at'],
@@ -316,6 +316,35 @@ const OUTPOST_KINDS = ['shop', 'repair', 'storage'];
 // the model (the first schleper to enter them sets the model's defaults) and can be changed per bag.
 const BAG_COLORS = ['black', 'grey', 'white', 'navy', 'blue', 'green', 'olive', 'tan', 'brown', 'red', 'orange', 'yellow', 'pink', 'purple', 'multi'];
 const MATERIALS = ['nylon', 'ballistic nylon', 'cordura', 'x-pac', 'dyneema', 'polyester', 'canvas', 'waxed canvas', 'leather', 'polycarbonate', 'aluminum', 'other'];
+/* ---------- one shared record per bag model ----------
+   Two entries are the same bag when the brand and model match (ignoring case, spaces and punctuation), and their
+   capacity doesn't disagree. "GR1 26 L" is "GR1 26L"; "GR1" in 21 L and "GR1" in 26 L are two different bags. */
+function norm_(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
+function capIn_(name) { const m = String(name || '').match(/(\d{1,3}(?:\.\d)?)\s*(?:l|lt|liters?|litres?)\b/i); return m ? Math.round(Number(m[1])) : ''; }
+function baseName_(name) { return norm_(String(name || '').replace(/(\d{1,3}(?:\.\d)?)\s*(?:l|lt|liters?|litres?)\b/ig, ' ')); }
+function sameModel_(m, brandId, name, cap) {
+  if (m.brand_id !== brandId) return false;
+  const mc = Number(m.capacity_l) || capIn_(m.name), c = Number(cap) || capIn_(name);
+  if (mc && c && mc !== c) return false;
+  return norm_(m.name) === norm_(name) || (!!mc && !!c && baseName_(m.name) === baseName_(name));
+}
+function findBrand_(name) { const k = norm_(name); return rows_('Brands').filter(function (b) { return norm_(b.name) === k; })[0]; }
+function findModel_(brandId, name, cap, exceptId) { return rows_('Models').filter(function (m) { return m.id !== exceptId && sameModel_(m, brandId, name, cap); })[0]; }
+function carries_(meId, modelId) { return rows_('Bags').some(function (b) { return b.schleper_id === meId && b.model_id === modelId; }); }
+// Sample bags live in the config sheet ("Demo Bags"): set columns on the rows picked by test(row).
+function setDemoRows_(test, values) {
+  const book = SpreadsheetApp.openById(CONFIG_SHEET_ID), sh = book.getSheetByName('Demo Bags');
+  if (!sh) return 0;
+  const v = sh.getDataRange().getDisplayValues(), head = v[0].map(function (h) { return String(h).trim(); }); let n = 0;
+  for (let i = 1; i < v.length; i++) {
+    const row = {}; head.forEach(function (h, j) { row[h] = v[i][j]; });
+    if (!test(row)) continue; n++;
+    Object.keys(values).forEach(function (k) { const j = head.indexOf(k); if (j >= 0) sh.getRange(i + 1, j + 1).setValue(values[k]); });
+  }
+  if (n) { try { CacheService.getScriptCache().remove('config_v1'); } catch (e) { /* ignore */ } cfg_ = null; }
+  return n;
+}
+
 function bagDetails_(p) {
   const cap = Math.round(Number(p.capacity_l));
   return { color: BAG_COLORS.indexOf(p.color) >= 0 ? p.color : '', material: MATERIALS.indexOf(p.material) >= 0 ? p.material : '', capacity_l: cap >= 1 && cap <= 200 ? cap : '' };
@@ -449,7 +478,7 @@ function mergeDemo_(w) {
     if (!b) { b = { id: 'demo_br_' + slug_(r.brand), name: r.brand, created_by: 'sample', created_at: '', sample: true }; brandBy[r.brand.toLowerCase()] = b; w.brands.push(b); }
     let m = modelBy[b.id + '|' + r.model.toLowerCase()];
     const dm = bagDetails_(r);
-    if (!m) { m = { id: 'demo_md_' + slug_(r.brand + ' ' + r.model), brand_id: b.id, name: r.model, category: r.category || 'other', style_tags: tags_(r.style_tags), created_by: 'sample', created_at: '', sample: true, material: dm.material, capacity_l: dm.capacity_l }; modelBy[b.id + '|' + r.model.toLowerCase()] = m; w.models.push(m); }
+    if (!m) { m = { id: 'demo_md_' + slug_(r.brand + ' ' + r.model), brand_id: b.id, name: r.model, category: r.category || 'other', style_tags: tags_(r.style_tags), created_by: 'sample', created_at: '', sample: true, material: dm.material, capacity_l: dm.capacity_l, new_usd: num(r.new_usd) }; modelBy[b.id + '|' + r.model.toLowerCase()] = m; w.models.push(m); }
     const places = String(r.places || '').split(';').map(function (x) { return x.trim(); }).filter(String).map(function (label) { return { label: label, cc: '' }; });
     const img = /^https:\/\//.test(String(r.image_url || '')) ? String(r.image_url) : ''; // a sample bag's photo is a link to the shop's own image, with credit
     w.bags.push({ id: r.id, schleper_id: r.schleper_id, model_id: m.id, nickname: r.nickname || '', notes: '', image_url: img, image_page: img && /^https:\/\//.test(String(r.image_page || '')) ? String(r.image_page) : '', image_credit: img ? str_(r.image_credit, 40) : '', new_usd: money_(r.new_usd), created_at: '', places: JSON.stringify(places), sample: true,
@@ -528,12 +557,15 @@ function handle_(req) {
       case 'addBag': {
         const bn = str_(p.brand_name, 60), mn = str_(p.model_name, 80);
         if (!bn || !mn) return fail('Brand and model are required');
-        let brand = rows_('Brands').filter(function (b) { return b.name.toLowerCase() === bn.toLowerCase(); })[0];
+        // The schlepper picked an existing bag from the suggestions: use it. Otherwise match by brand, model and size,
+        // and only make a new catalog entry when nothing matches.
+        let model = p.model_id ? rows_('Models').filter(function (m) { return m.id === p.model_id; })[0] : null;
+        let brand = model ? rows_('Brands').filter(function (b) { return b.id === model.brand_id; })[0] : findBrand_(bn);
         if (!brand) { brand = { id: uid_('br'), name: bn, created_by: me.id, created_at: now_() }; append_('Brands', brand); }
-        let model = rows_('Models').filter(function (m) { return m.brand_id === brand.id && m.name.toLowerCase() === mn.toLowerCase(); })[0];
+        if (!model) model = findModel_(brand.id, mn, bagDetails_(p).capacity_l || capIn_(mn));
         if (!model) {
           const dm = bagDetails_(p);
-          model = { id: uid_('md'), brand_id: brand.id, name: mn, category: str_(p.category, 30) || 'other', style_tags: tags_(p.style_tags), created_by: me.id, created_at: now_(), material: dm.material, capacity_l: dm.capacity_l };
+          model = { id: uid_('md'), brand_id: brand.id, name: mn, category: str_(p.category, 30) || 'other', style_tags: tags_(p.style_tags), created_by: me.id, created_at: now_(), material: dm.material, capacity_l: dm.capacity_l || capIn_(mn) };
           Object.assign(model, photoFields_(p.photo_pick, me.id, bn, mn) || {}); // a new model takes its photo before it's written
           append_('Models', model);
         }
@@ -552,12 +584,62 @@ function handle_(req) {
         break;
       }
       case 'updateBag': {
-        const bag = rows_('Bags').filter(function (b) { return b.id === p.id && b.schleper_id === me.id; })[0];
-        if (!bag) return fail('You can only edit bags in your own trunk');
-        bag.nickname = str_(p.nickname, 40); bag.places = places_(p.places);
+        // Your own copy: colour, photo, nickname, places, public or private. Admins can edit anyone's.
+        // Size and material belong to the shared bag (updateModel), so they aren't set here.
+        const isAdmin = admin_(me);
+        const bag = rows_('Bags').filter(function (b) { return b.id === p.id && (b.schleper_id === me.id || isAdmin); })[0];
+        if (!bag) {
+          if (isAdmin && /^demo_/.test(String(p.id))) { // a sample bag: its row in the config sheet
+            const v = {}; if ('nickname' in p) v.nickname = str_(p.nickname, 40); if ('color' in p) v.color = bagDetails_(p).color;
+            if ('places' in p) v.places = JSON.parse(places_(p.places) || '[]').map(function (x) { return x.label; }).join('; ');
+            if (!setDemoRows_(function (r) { return r.id === String(p.id); }, v)) return fail('That isn’t a sample bag');
+            break;
+          }
+          return fail('You can only edit bags in your own trunk');
+        }
+        if ('nickname' in p) bag.nickname = str_(p.nickname, 40);
+        if ('places' in p) bag.places = places_(p.places);
         if ('private' in p) bag.private = p.private ? 'TRUE' : '';
-        if ('color' in p || 'material' in p || 'capacity_l' in p) { const dm = bagDetails_(p); bag.color = dm.color; bag.material = dm.material; bag.capacity_l = dm.capacity_l; }
+        if ('color' in p) bag.color = bagDetails_(p).color;
+        if (p.model_id && p.model_id !== bag.model_id) { // filed under the wrong bag: move just this copy
+          if (!rows_('Models').some(function (m) { return m.id === p.model_id; })) return fail('That bag isn’t in the catalog');
+          bag.model_id = p.model_id;
+        }
+        if (p.remove_photo) { trashImage_(bag.image_file_id); bag.image_url = ''; bag.image_file_id = ''; }
+        else if (p.image_data) {
+          const md = rows_('Models').filter(function (m) { return m.id === bag.model_id; })[0] || {}, br = rows_('Brands').filter(function (b) { return b.id === md.brand_id; })[0] || {}, owner = rows_('Schlepers').filter(function (x) { return x.id === bag.schleper_id; })[0] || me;
+          const img = saveImage_(p.image_data, imageName_('bag', br.name, md.name, bag.color, owner.handle, bag.id), { cutout: true, note: 'Bag photo · ' + br.name + ' ' + md.name + (bag.color ? ' · ' + bag.color : '') + ' · @' + owner.handle + ' · bag ' + bag.id + ' · model ' + md.id });
+          if (img.url) { trashImage_(bag.image_file_id); bag.image_url = img.url; bag.image_file_id = img.id; }
+        }
         update_('Bags', bag);
+        break;
+      }
+      case 'updateModel': {
+        // The shared record for a bag: anyone who carries it, or an admin. Last edit wins.
+        const isAdmin = admin_(me), id = String(p.model_id || '');
+        const bn = str_(p.brand_name, 60), mn = str_(p.model_name, 80), dm = bagDetails_(p);
+        if (!bn || !mn) return fail('Brand and model are required');
+        const nu = Math.round(Number(p.new_usd)), newUsd = nu >= 1 && nu <= 100000 ? nu : '';
+        if (/^demo_md_/.test(id)) { // a sample bag's model: rewrite its rows in the config sheet
+          if (!isAdmin) return fail('Only an admin can edit sample bags');
+          const w = world_(me.id, true), m = w.models.filter(function (x) { return x.id === id; })[0]; if (!m) return fail('That bag isn’t in the catalog');
+          const ob = (w.brands.filter(function (b) { return b.id === m.brand_id; })[0] || {}).name || '';
+          const n = setDemoRows_(function (r) { return norm_(r.brand) === norm_(ob) && norm_(r.model) === norm_(m.name); },
+            { brand: bn, model: mn, category: str_(p.category, 30) || m.category, style_tags: tags_(p.style_tags), material: dm.material, capacity_l: dm.capacity_l, new_usd: newUsd });
+          if (!n) return fail('That bag isn’t in the config sheet');
+          const nid = 'demo_md_' + slug_(bn + ' ' + mn); // the sample model's id follows its name: keep its studio shots with it
+          if (nid !== id) rows_('StudioShots').filter(function (x) { return x.model_id === id; }).forEach(function (x) { x.model_id = nid; update_('StudioShots', x); });
+          break;
+        }
+        const model = rows_('Models').filter(function (m) { return m.id === id; })[0];
+        if (!model) return fail('That bag isn’t in the catalog');
+        if (!isAdmin && !carries_(me.id, model.id)) return fail('Only people who carry this bag can edit it');
+        let brand = findBrand_(bn);
+        if (!brand) { brand = { id: uid_('br'), name: bn, created_by: me.id, created_at: now_() }; append_('Brands', brand); }
+        const clash = findModel_(brand.id, mn, dm.capacity_l || capIn_(mn), model.id);
+        if (clash) return { ok: false, error: 'That bag is already in the catalog as ' + brand.name + ' ' + clash.name + (clash.capacity_l ? ' (' + clash.capacity_l + 'L)' : '') + '.', exists: clash.id };
+        Object.assign(model, { brand_id: brand.id, name: mn, category: str_(p.category, 30) || model.category, style_tags: tags_(p.style_tags), material: dm.material, capacity_l: dm.capacity_l || capIn_(mn), new_usd: newUsd, updated_by: me.id, updated_at: now_() });
+        update_('Models', model);
         break;
       }
       case 'deleteBag': {
@@ -729,7 +811,12 @@ function handle_(req) {
         if (p.condition) { const c = cond_(p.condition); if (!c) return fail('Fill in all five condition fields, with a comment wherever the answer isn’t none or no'); bag.condition = c; }
         if (v && !cond_(bag.condition)) return fail('Describe the bag’s condition first');
         if ('asking_usd' in p) bag.asking_usd = money_(p.asking_usd);
-        if ('new_usd' in p) bag.new_usd = money_(p.new_usd);
+        if ('new_usd' in p) {
+          bag.new_usd = money_(p.new_usd);
+          // Price new is the bag's, not the listing's: share it so the next seller doesn't type it again.
+          const md = bag.new_usd && rows_('Models').filter(function (m) { return m.id === bag.model_id; })[0];
+          if (md && String(md.new_usd) !== String(bag.new_usd)) { md.new_usd = bag.new_usd; md.updated_by = me.id; md.updated_at = now_(); update_('Models', md); }
+        }
         bag.open_to = v; update_('Bags', bag);
         break;
       }

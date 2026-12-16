@@ -1054,3 +1054,25 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 #top .search input#q { padding-left: 28px !important; }
 #top .search:focus-within .q-ico { color: var(--neon); }
 @media (min-width: 1000px) { #top.search-inline .search { position: relative; left: auto; } }
+
+/* Edit bag: shared part and your own part */
+.ed-sec { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; }
+.ed-shared { border-top: 0; padding-top: 0; }
+.ed-h { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.ed-tag { font-size: 10px; padding: 2px 6px; border: 1px solid var(--line); color: var(--dim); letter-spacing: .08em; }
+.ed-move { border: 1px solid var(--neon); padding: 10px 12px; margin-top: 10px; }
+.dfield[hidden] { display: none !important; }
+
+/* Add a bag: "Is it one of these?" */
+.sugg-bags:empty { display: none; }
+.sugg-bags { display: flex; flex-direction: column; gap: 6px; margin: -2px 0 10px; }
+.sugg-h { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.sugg-bag { display: flex; align-items: center; gap: 12px; padding: 6px 10px 6px 6px; text-align: left; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.sugg-bag.on { border-color: var(--neon); box-shadow: inset 3px 0 0 var(--neon); }
+.sugg-bag .sb-pic { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; }
+.sugg-bag .sb-pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sugg-bag .sb-pic .glyph-bul { width: 36px; height: 36px; }
+.sugg-bag .sb-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sugg-bag .sb-txt b { font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.sugg-bag .sb-txt .mono { font-size: 11px; }
+.sugg-bags .sugg-none, .sugg-bags .sugg-back { align-self: flex-start; font-size: 12px; }

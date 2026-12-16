@@ -1,4 +1,5 @@
 /* global d3, google */
+import { suggestModels, sameModel, capIn } from './modelkey.js';
 import { world, call, findBagPhotos, DEMO, CAN_GO_LIVE, setDemoMode, DEFAULT_CONFIG, DEFAULT_POINTS, fallbackToDemo, setToken, hasToken, demoSignIn, demoSignOut, resetDemo, isPrivate, OUTPOST_KINDS, PIN_CATEGORIES, DEMO_SWITCH_KEY, LOCAL, DEMO_FALLBACK, BAG_COLORS, MATERIALS, LINKISH, authCall, getToken, newPreview } from './api.js';
 import { createGlobe, zoomForScale } from './globe.js';
 import { createMap } from './map.js';
@@ -30,6 +31,8 @@ const by = (arr) => { const m = new Map(); arr.forEach((x) => m.set(x.id, x)); r
 let S, M, B, G, SAMPLE = new Set(); // schlepers, models, brands, bags by id; ids of sample items
 function index() {
   S = by(world.schlepers); M = by(world.models); B = by(world.brands); G = by(world.bags); SAMPLE = new Set([...world.schlepers, ...world.bags, ...world.schleps].filter((x) => x.sample).map((x) => x.id));
+  // Size and material belong to the bag model and are the same on every copy (older copies may still carry their own).
+  for (const b of world.bags) { const m = M.get(b.model_id); if (!m) continue; if (m.material) b.material = m.material; if (m.capacity_l) b.capacity_l = m.capacity_l; }
   // Sample bags always get a colour, material and size, even from an older backend that doesn't send them.
   for (const b of world.bags) {
     if (!b.sample) continue;
@@ -737,7 +740,7 @@ function openConditionForm(bagId, openToValue) {
   const form = openForm(`<h2>${esc(t('Bag condition'))}</h2><p class="note">${esc(t('Buyers and traders see this. All five are required.'))}</p>
     <div class="slide-row">${slider('wear', WEAR, cur.wear)}${slider('life', LIFE_UI.map((q) => q[1]), lifeIx + 1)}</div>
     ${Object.keys(COND3).map((k) => `<div class="dfield cond-field" data-k="${k}"><div class="dlabel">${esc(t(COND3[k].label))} <span class="req">*</span></div><div class="pin-adds">${COND3[k].opts.map(([v, l]) => `<button type="button" class="chip ${cur[k] === v ? 'active' : ''}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${cur[k] === v}">${esc(t(l))}</button>`).join('')}</div><input class="cond-note-in" name="${k}_note" maxlength="200" placeholder="${esc(t(COND3[k].hint))}" value="${esc(cur[k + '_note'] || '')}" ${cur[k] && cur[k] !== 'none' ? '' : 'hidden'}></div>`).join('')}
-    ${openToValue !== 'trade' ? `<div class="price-row"><label>${esc(t('Price new (USD)'))}<input type="number" name="new_usd" min="1" max="100000" step="1" inputmode="numeric" value="${esc(b.new_usd || (M.get(b.model_id) || {}).retail_usd || '')}" placeholder="220"></label><label>${esc(t('Asking price (USD), or best offer'))} <span class="req">*</span><input type="number" name="asking_usd" min="1" max="100000" step="1" inputmode="numeric" value="${esc(b.asking_usd || '')}"></label></div><div class="note suggest" hidden></div><p class="note"><a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(bagName(b))}" target="_blank" rel="noopener">${esc(t('Look up what it sells for new'))} ↗</a></p>` : ''}
+    ${openToValue !== 'trade' ? `<div class="price-row"><label>${esc(t('Price new (USD)'))}<input type="number" name="new_usd" min="1" max="100000" step="1" inputmode="numeric" value="${esc((M.get(b.model_id) || {}).new_usd || b.new_usd || (M.get(b.model_id) || {}).retail_usd || '')}" placeholder="220"></label><label>${esc(t('Asking price (USD), or best offer'))} <span class="req">*</span><input type="number" name="asking_usd" min="1" max="100000" step="1" inputmode="numeric" value="${esc(b.asking_usd || '')}"></label></div><div class="note suggest" hidden></div><p class="note"><a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(bagName(b))}" target="_blank" rel="noopener">${esc(t('Look up what it sells for new'))} ↗</a></p>` : ''}
     <label class="agree"><input type="checkbox" name="agree" required> <span>${esc(t(PLAY_NICE))}</span></label>`,
   async (f) => {
     const c = read(true);
@@ -910,7 +913,7 @@ function renderDrawer() {
       ${placesOf(b).length ? `<div class="places">${placesOf(b).map((p) => `<span class="pchip" title="${esc(p.label)}">${placeChip(p)}</span>`).join('')}</div>` : ''}
       ${b.notes ? `<div class="dim">${tx('bag', b.id, 'notes', b.notes, s.id)}</div>` : ''}
       <div class="foot">${voteHtml('bag', b.id)}${interestBtn(b)}${findNew(b)}${twins ? `<button class="chip" data-act="filter" data-t="model" data-v="${esc(b.model_id)}">${esc(plural(twins, '{n} bag twin', '{n} bag twins'))}</button>` : ''}</div>
-      ${mine ? `<div class="foot">${privToggle('bag', b)}${openToggles(b)}<button class="small" data-act="edit-bag" data-id="${esc(b.id)}">+ ${esc(t('places'))}</button>${cfg().repairs ? `<button class="small" data-act="add-repair" data-id="${esc(b.id)}">+ ${esc(t('repair'))}</button>` : ''}${!b.image_url && m && !m.image_url && !m.sample && cfg().product_photos && !LOCAL ? `<button class="small" data-act="find-photo" data-id="${esc(b.id)}">+ ${esc(t('photo'))}</button>` : ''}<button class="small" data-act="tag-model" data-id="${esc(b.model_id)}">+ ${esc(t('tag'))}</button><button class="small" data-act="delete-bag" data-id="${esc(b.id)}" aria-label="${esc(t('Remove'))}">✕</button></div>` : world.admin && (SAMPLE.has(b.id) || LOCAL) ? `<div class="foot"><button class="small admin-act" data-act="delete-demo-bag" data-id="${esc(b.id)}">${esc(t('Delete sample bag'))}</button></div>` : ''}</div>`;
+      ${mine ? `<div class="foot">${privToggle('bag', b)}${openToggles(b)}<button class="small" data-act="edit-bag" data-id="${esc(b.id)}">${esc(t('Edit'))}</button>${cfg().repairs ? `<button class="small" data-act="add-repair" data-id="${esc(b.id)}">+ ${esc(t('repair'))}</button>` : ''}${!b.image_url && m && !m.image_url && !m.sample && cfg().product_photos && !LOCAL ? `<button class="small" data-act="find-photo" data-id="${esc(b.id)}">+ ${esc(t('photo'))}</button>` : ''}<button class="small" data-act="tag-model" data-id="${esc(b.model_id)}">+ ${esc(t('tag'))}</button><button class="small" data-act="delete-bag" data-id="${esc(b.id)}" aria-label="${esc(t('Remove'))}">✕</button></div>` : world.admin ? `<div class="foot"><button class="small admin-act" data-act="edit-bag" data-id="${esc(b.id)}">${esc(t('Edit'))}</button>${SAMPLE.has(b.id) || LOCAL ? `<button class="small admin-act" data-act="delete-demo-bag" data-id="${esc(b.id)}">${esc(t('Delete sample bag'))}</button>` : ''}</div>` : ''}</div>`;
   }).join('')}</div>` : `<div class="dim">${esc(mine ? t('Your trunk is empty. Add the bag you travel with most.') : t('Nothing in this trunk yet.'))}</div>`;
   h += `</div>`;
 
@@ -1786,9 +1789,9 @@ const matName = (m) => ({ 'x-pac': 'X-Pac', 'ballistic nylon': 'Ballistic nylon'
 function detailsField(host, init = {}) {
   const v = { color: init.color || '', material: init.material || '', capacity_l: init.capacity_l ? +init.capacity_l : '' };
   const touched = { material: !!init.material, capacity_l: !!init.capacity_l };
-  host.innerHTML = `<div class="dfield"><div class="dlabel">${esc(t('Colour'))}</div><div class="swatches" role="radiogroup" aria-label="${esc(t('Colour'))}">${BAG_COLORS.map((c) => `<button type="button" class="sw" data-color="${c}" role="radio" aria-label="${esc(t(c))}" title="${esc(t(c))}" style="--sw:${COLOR_HEX[c]}"></button>`).join('')}</div></div>
-    <div class="dfield"><div class="dlabel">${esc(t('Material'))}</div><div class="pin-adds mats" role="radiogroup" aria-label="${esc(t('Material'))}">${MATERIALS.map((m) => `<button type="button" class="chip" data-mat="${m}" role="radio">${esc(t(matName(m)))}</button>`).join('')}</div></div>
-    <div class="dfield"><div class="dlabel">${esc(t('Capacity'))}</div><div class="pin-adds sizes">${SIZE_CHIPS.map((n) => `<button type="button" class="chip" data-cap="${n}">${n}L</button>`).join('')}<label class="cap-in"><input type="number" min="1" max="200" step="1" inputmode="numeric" aria-label="${esc(t('Capacity in litres'))}" placeholder="—"><span>L</span></label></div></div>`;
+  host.innerHTML = `<div class="dfield" data-part="color"><div class="dlabel">${esc(t('Colour'))}</div><div class="swatches" role="radiogroup" aria-label="${esc(t('Colour'))}">${BAG_COLORS.map((c) => `<button type="button" class="sw" data-color="${c}" role="radio" aria-label="${esc(t(c))}" title="${esc(t(c))}" style="--sw:${COLOR_HEX[c]}"></button>`).join('')}</div></div>
+    <div class="dfield" data-part="material"><div class="dlabel">${esc(t('Material'))}</div><div class="pin-adds mats" role="radiogroup" aria-label="${esc(t('Material'))}">${MATERIALS.map((m) => `<button type="button" class="chip" data-mat="${m}" role="radio">${esc(t(matName(m)))}</button>`).join('')}</div></div>
+    <div class="dfield" data-part="capacity"><div class="dlabel">${esc(t('Capacity'))}</div><div class="pin-adds sizes">${SIZE_CHIPS.map((n) => `<button type="button" class="chip" data-cap="${n}">${n}L</button>`).join('')}<label class="cap-in"><input type="number" min="1" max="200" step="1" inputmode="numeric" aria-label="${esc(t('Capacity in litres'))}" placeholder="—"><span>L</span></label></div></div>`;
   const num = host.querySelector('.cap-in input');
   const paint = () => {
     host.querySelectorAll('[data-color]').forEach((b) => { const on = b.dataset.color === v.color; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
@@ -1808,6 +1811,10 @@ function detailsField(host, init = {}) {
   return {
     get values() { return { ...v }; },
     prefill(model) { if (!model) return; if (!touched.material && model.material) v.material = model.material; if (!touched.capacity_l && model.capacity_l) v.capacity_l = +model.capacity_l; paint(); },
+    // Forget values that only came from a matched bag (when what's typed no longer matches it); a size in the name is used instead.
+    unprefill(nameCap) { if (!touched.material) v.material = ''; if (!touched.capacity_l) v.capacity_l = nameCap || ''; paint(); },
+    // Show only some parts: colour is your copy's, material and capacity are the shared bag's.
+    show(parts) { host.querySelectorAll('[data-part]').forEach((el) => { el.hidden = !parts.includes(el.dataset.part); }); },
   };
 }
 // One line of bag details for cards: colour dot, material, litres.
@@ -1823,6 +1830,7 @@ function openBagForm() {
     <div class="two"><label>${esc(t('Brand'))}<input name="brand" class="caps" list="dl-brands" required maxlength="60" autocomplete="off" placeholder="OSPREY"></label>
     <label>${esc(t('Model'))}<input name="model" class="caps" list="dl-models" required maxlength="80" autocomplete="off" placeholder="FARPOINT 40"></label></div>
     <datalist id="dl-brands">${world.brands.map((b) => `<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="dl-models"></datalist>
+    <div id="sugg-bags" class="sugg-bags"></div>
     <div id="known" class="note"></div>
     <div id="newmodel" hidden><label>${esc(t('Category'))}<select name="category">${categoriesAZ().map((c) => `<option value="${c}">${esc(catName(c))}</option>`).join('')}</select></label></div>
     <label>${esc(t('Style tags'))}<div id="tag-field"></div></label>
@@ -1843,7 +1851,7 @@ function openBagForm() {
     const before = new Set(world.bags.map((x) => x.id));
     let shot;
     try {
-      await call('addBag', { ...details.values, brand_name: f.brand.value, model_name: f.model.value, category: f.category.value, style_tags: tags.values.join(','), nickname: f.nickname.value, image_data: photo || '', places: JSON.stringify(places.values), private: !!f.private.value,
+      await call('addBag', { ...details.values, ...(matched ? { model_id: matched.id } : {}), brand_name: f.brand.value, model_name: f.model.value, category: f.category.value, style_tags: tags.values.join(','), nickname: f.nickname.value, image_data: photo || '', places: JSON.stringify(places.values), private: !!f.private.value,
         photo_pick: !photo && chooser.pick ? chooser.pick : null });
       shot = await anim.finish();
     } catch (e) { anim.fail(); throw e; }
@@ -1857,20 +1865,42 @@ function openBagForm() {
     flashBag(made && made.id);
     toast(t('Bag saved to your trunk'));
   });
-  const known = $('#known', form), nm = $('#newmodel', form);
+  const known = $('#known', form), nm = $('#newmodel', form), sugg = $('#sugg-bags', form);
   let matched = null;
   const tags = tagField($('#tag-field', form), [], () => tagsOfModel(matched)), places = placesField($('#places-field', form)), details = detailsField($('#details-field', form));
+  // "Is it one of these?": bags already in the catalog that fit what's typed. Picking one adds your copy to it; a new
+  // catalog entry is only made when none fits. Brand, model and size decide a match; colour is yours either way.
+  let picked = null, notThese = false;
+  const carriers = (id) => world.bags.filter((x) => x.model_id === id && !isPrivate(x)).length;
+  const modelPic = (md) => { const sh = anyShot(md.id); if (sh) return `<img src="${esc(sh.image_url)}" alt="">`; const bg = world.bags.find((x) => x.model_id === md.id && safeImg(x.image_url)); return bg ? `<img src="${esc(bg.image_url)}" alt="">` : glyphSvg(md.category || 'other'); };
+  const card = (md, on) => `<button type="button" class="sugg-bag ${on ? 'on' : ''}" data-mid="${esc(md.id)}" aria-pressed="${!!on}"><span class="sb-pic">${modelPic(md)}</span><span class="sb-txt"><b>${esc((B.get(md.brand_id) || {}).name || '')} ${esc(md.name)}</b><span class="mono dim">${[md.capacity_l ? md.capacity_l + 'L' : '', catName(md.category || 'other'), plural(carriers(md.id), '{n} carries it', '{n} carry it')].filter(Boolean).join(' · ')}</span></span></button>`;
   const find = () => {
     const b = world.brands.find((x) => x.name.toLowerCase() === form.brand.value.trim().toLowerCase());
     $('#dl-models', form).innerHTML = world.models.filter((m) => !b || m.brand_id === b.id).map((m) => `<option value="${esc(m.name)}">`).join('');
-    const m = b && world.models.find((x) => x.brand_id === b.id && x.name.toLowerCase() === form.model.value.trim().toLowerCase());
+    const bn = form.brand.value.trim(), mn = form.model.value.trim(), typed = bn && mn;
+    // an exact match (same brand, model and size) is taken automatically, unless they said "none of these"
+    const exact = b && mn && world.models.find((x) => sameModel(x, b.id, mn, capIn(mn) || details.values.capacity_l));
+    const m = picked && !notThese ? picked : !notThese && exact ? exact : null;
+    if (matched && !m) details.unprefill(capIn(mn));
     matched = m || null;
     details.prefill(matched);
-    const typed = form.brand.value.trim() && form.model.value.trim();
+    details.show(matched ? ['color'] : ['color', 'material', 'capacity']); // size and material are the shared bag's
+    const list = notThese ? [] : suggestModels(world.models, world.brands, bn, mn, carriers, 4);
+    if (matched && !list.includes(matched)) list.unshift(matched);
     nm.hidden = !!m || !typed;
-    known.innerHTML = m ? `${esc(t('In the catalog'))}: ${esc(catName(m.category))}${m.style_tags ? ' · ' + tagsOfModel(m).map((x) => '#' + esc(x)).join(' ') + ` <span class="dim">(${esc(t('add more below'))})</span>` : ''}` : typed ? esc(t('New to the catalog. You are adding it for every schlepper.')) : '';
+    sugg.innerHTML = list.length ? `<div class="sugg-h mono">${esc(matched ? t('Adding your copy to') : t('Is it one of these?'))}</div>${list.slice(0, 4).map((md) => card(md, md === matched)).join('')}<button type="button" class="ghost link sugg-none">${esc(t('None of these, it’s a different bag'))}</button>` : notThese && typed ? `<button type="button" class="ghost link sugg-back">${esc(t('Show matching bags again'))}</button>` : '';
+    known.innerHTML = m ? `${esc(t('In the catalog'))}: ${esc(catName(m.category))}${m.capacity_l ? ' · ' + m.capacity_l + 'L' : ''}${m.material ? ' · ' + esc(t(matName(m.material))) : ''}${m.style_tags ? ' · ' + tagsOfModel(m).map((x) => '#' + esc(x)).join(' ') + ` <span class="dim">(${esc(t('add more below'))})</span>` : ''}` : typed ? esc(t('New to the catalog. You are adding it for every schlepper.')) : '';
   };
-  form.brand.addEventListener('input', find); form.model.addEventListener('input', find); find();
+  const typing = () => { picked = null; find(); };
+  form.brand.addEventListener('input', typing); form.model.addEventListener('input', typing);
+  $('#details-field', form).addEventListener('click', () => setTimeout(find, 0)); // a different size can make it a different bag
+  sugg.addEventListener('click', (e) => {
+    const c = e.target.closest('.sugg-bag');
+    if (c) { const md = M.get(c.dataset.mid); if (!md) return; picked = md; notThese = false; form.brand.value = (B.get(md.brand_id) || {}).name || form.brand.value; form.model.value = md.name; find(); form.brand.dispatchEvent(new Event('change')); return; }
+    if (e.target.closest('.sugg-none')) { notThese = true; picked = null; find(); return; }
+    if (e.target.closest('.sugg-back')) { notThese = false; find(); }
+  });
+  find();
   // Product photo search: once brand and model are filled in, if the catalog has no photo yet.
   const chooser = photoChooser($('#photo-chooser', form));
   let searchTimer = null;
@@ -1939,20 +1969,80 @@ function flashBag(bagId) {
   });
 }
 
+// Edit a bag. Two parts: the shared bag (brand, model, category, size, material, tags, price new), which anyone who
+// carries it or an admin can change for everyone (last edit wins); and this copy (colour, photo, nickname, places,
+// public or private), which only its owner or an admin can change.
 function openEditBagForm(bagId) {
   const bag = G.get(bagId); if (!bag) return;
-  const form = openForm(`<h2 class="caps">${esc(bagName(bag))}</h2>
-    <label>${esc(t('Nickname (optional)'))}<input name="nickname" maxlength="40" value="${esc(bag.nickname || '')}" placeholder="${esc(t('Old Faithful'))}"></label>
-    <div id="details-field"></div>
-    <label>${esc(t('Places it’s been'))}<div id="places-field"></div></label>
-    ${visibilityField(isPrivate(bag), 'bag')}`,
+  const m = M.get(bag.model_id) || {}, br = B.get(m.brand_id) || {}, mine = bag.schleper_id === world.me, owner = S.get(bag.schleper_id) || {};
+  const canShared = world.admin || bagsOf(world.me).some((x) => x.model_id === m.id);
+  let photo = null, removePhoto = false, busy = false;
+  const form = openForm(`<h2>${esc(t('Edit bag'))}</h2>
+    <div class="ed-sec ed-shared"><h3 class="ed-h">${esc(t('The bag'))} <span class="ed-tag mono">${esc(t('shared'))}</span></h3>
+      <p class="note">${esc(canShared ? t('Everyone who carries this bag sees these. The latest edit wins.') : t('Only people who carry this bag can change these.'))}</p>
+      <div class="two"><label>${esc(t('Brand'))}<input name="brand" class="caps" required maxlength="60" autocomplete="off" value="${esc(br.name || '')}"></label>
+      <label>${esc(t('Model'))}<input name="model" class="caps" required maxlength="80" autocomplete="off" value="${esc(m.name || '')}"></label></div>
+      <label>${esc(t('Category'))}<select name="category">${categoriesAZ().map((c) => `<option value="${c}" ${c === m.category ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select></label>
+      <div id="shared-details"></div>
+      <label>${esc(t('Style tags'))}<div id="tag-field"></div></label>
+      <label>${esc(t('Price new (USD)'))}<input type="number" name="new_usd" min="1" max="100000" step="1" inputmode="numeric" value="${esc(m.new_usd || '')}"></label>
+    </div>
+    <div class="ed-sec"><h3 class="ed-h">${esc(mine ? t('Your bag') : t('{who}’s bag', { who: '@' + (owner.handle || '') }))}</h3>
+      <div id="own-details"></div>
+      <label>${esc(t('Photo'))}<input name="photo" type="file" accept="image/*"></label>
+      <div class="preview">${safeImg(bag.image_url) ? `<img src="${esc(bag.image_url)}" alt="${esc(t('Bag photo preview'))}">` : `<span class="note" id="photo-status">${esc(t('No photo yet. Choose one, or copy one and paste it. A plain backdrop gives the cleanest cutout.'))}</span>`}</div>
+      ${safeImg(bag.image_url) ? `<button type="button" class="small ghost ed-rmphoto">${esc(t('Remove photo'))}</button>` : ''}
+      <label>${esc(t('Nickname (optional)'))}<input name="nickname" maxlength="40" value="${esc(bag.nickname || '')}" placeholder="${esc(t('Old Faithful'))}"></label>
+      <label>${esc(t('Places it’s been'))}<div id="places-field"></div></label>
+      ${visibilityField(isPrivate(bag), 'bag')}
+    </div>
+    <div class="ed-move" hidden></div>`,
   async (f) => {
-    await call('updateBag', { ...details.values, id: bag.id, nickname: f.nickname.value, places: JSON.stringify(places.values), private: !!f.private.value });
-    render(); toast(t('Bag updated'));
-  });
+    if (busy) return t('Still preparing the photo');
+    if (canShared && !f.brand.value.trim() || canShared && !f.model.value.trim()) return t('Brand and model are required');
+    const tagsNow = tags.values.join(','), sharedNow = { brand_name: f.brand.value.trim(), model_name: f.model.value.trim(), category: f.category.value, material: shared.values.material, capacity_l: shared.values.capacity_l, style_tags: tagsNow, new_usd: +f.new_usd.value || '' };
+    const sharedWas = { brand_name: br.name || '', model_name: m.name || '', category: m.category || '', material: m.material || '', capacity_l: m.capacity_l ? +m.capacity_l : '', style_tags: tagsOfModel(m).join(','), new_usd: +m.new_usd || '' };
+    const changed = canShared && Object.keys(sharedNow).some((k) => String(sharedNow[k]).toUpperCase() !== String(sharedWas[k]).toUpperCase());
+    const own = { id: bag.id, color: own_.values.color, nickname: f.nickname.value, places: JSON.stringify(places.values), private: !!f.private.value, ...(removePhoto ? { remove_photo: true } : photo ? { image_data: photo } : {}) };
+    if (changed) {
+      try { await call('updateModel', { model_id: m.id, ...sharedNow }); }
+      catch (e) {
+        if (!e.exists) throw e;
+        // The new name is another bag already in the catalog: offer to move just this copy there.
+        const other = M.get(e.exists) || {}, box = $('.ed-move', form);
+        box.hidden = false;
+        box.innerHTML = `<p class="note">${esc(e.message)}</p><button type="button" class="small primary">${esc(t('Move this bag to {bag}', { bag: `${(B.get(other.brand_id) || {}).name || ''} ${other.name || ''}`.trim() }))}</button>`;
+        $('button', box).addEventListener('click', async () => {
+          try { await call('updateBag', { ...own, model_id: e.exists }); $('#modal').close(); render(); if (mx.open) renderMatrix(); toast(t('Bag updated')); }
+          catch (e2) { $('.err', $('#modal')).textContent = e2.message; }
+        });
+        return ' ';
+      }
+    }
+    await call('updateBag', own);
+    render(); if (mx.open) renderMatrix(); toast(t('Bag updated'));
+  }, { admin: !mine });
+  const shared = detailsField($('#shared-details', form), { material: m.material || '', capacity_l: m.capacity_l || '' }); shared.show(['material', 'capacity']);
+  const own_ = detailsField($('#own-details', form), { color: bag.color || '' }); own_.show(['color']);
+  const tags = tagField($('#tag-field', form), tagsOfModel(m), () => []);
   const places = placesField($('#places-field', form), placesOf(bag));
-  const mdl = M.get(bag.model_id) || {};
-  const details = detailsField($('#details-field', form), { color: bag.color, material: bag.material || mdl.material, capacity_l: bag.capacity_l || mdl.capacity_l });
+  if (!canShared) form.querySelectorAll('.ed-shared input, .ed-shared select, .ed-shared button').forEach((x) => { x.disabled = true; });
+  const rm = $('.ed-rmphoto', form);
+  if (rm) rm.addEventListener('click', () => { removePhoto = true; photo = null; $('.preview', form).innerHTML = `<span class="note">${esc(t('The photo will be removed when you save.'))}</span>`; rm.remove(); });
+  form.photo.addEventListener('change', async () => {
+    const file = form.photo.files[0], box = $('.preview', form); if (!file) return;
+    busy = true; removePhoto = false; box.innerHTML = `<span class="note" id="photo-status">${esc(t('Looks great, sprucing it up a bit…'))}</span>`;
+    const status = $('#photo-status', form), line = t('Looks great, sprucing it up a bit…');
+    const loop = startScanLoop(box, file, (pct) => { status.textContent = `${line} ${pct}%`; });
+    try {
+      const r = await prepareBagPhoto(file, { cutout: true, model: cfg().cutout_model, bgMatch: cfg().cutout_bg_match, edge: cfg().cutout_edge, onProgress: (p) => loop && loop.setProgress(p) });
+      if (loop) await loop.finish();
+      if (!r.cut) throw new Error(NO_CUT());
+      photo = r.dataUrl; box.innerHTML = `<img src="${r.dataUrl}" alt="${esc(t('Bag photo preview'))}">`;
+    } catch (e) { if (loop) loop.stop(); photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+    busy = false;
+  });
+  pastePhoto(form, form.photo);
 }
 
 function openSchlepForm(editId) {
