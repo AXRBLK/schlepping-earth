@@ -713,7 +713,7 @@ const SELL_ICO = ICO('<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" 
 const openBadge = (b) => { const v = openTo(b); return v ? `<span class="open-badge ${v}" title="${esc(t(OPEN_LABEL[v]))}">${v === 'sell' ? SELL_ICO : TRADE_ICO}${esc(t(OPEN_LABEL[v]))}</span>` : ''; };
 const openToggles = (b) => { const v = openTo(b), tr = v === 'trade' || v === 'both', se = v === 'sell' || v === 'both', dis = isPrivate(b) ? ` disabled title="${esc(t('Make the bag public first'))}"` : '';
   const nx = (a, c) => (a && c ? 'both' : a ? 'trade' : c ? 'sell' : '');
-  return `<span class="open-toggles" role="group" aria-label="${esc(t('Open to'))}"><button class="small ${tr ? 'on' : ''}" data-act="set-open" data-id="${esc(b.id)}" data-v="${nx(!tr, se)}" aria-pressed="${tr}"${dis}>${TRADE_ICO}${esc(t('Trade'))}</button><button class="small ${se ? 'on' : ''}" data-act="set-open" data-id="${esc(b.id)}" data-v="${nx(tr, !se)}" aria-pressed="${se}"${dis}>${SELL_ICO}${esc(t('Sell'))}</button></span>`; };
+  return `<span class="open-toggles" role="group" aria-label="${esc(t('Open to'))}"><button class="small ${tr ? 'on' : ''}" data-act="set-open" data-id="${esc(b.id)}" data-v="${nx(!tr, se)}" aria-pressed="${tr}"${dis}>${TRADE_ICO}${esc(t('Trade'))}</button><button class="small sell ${se ? 'on' : ''}" data-act="set-open" data-id="${esc(b.id)}" data-v="${nx(tr, !se)}" aria-pressed="${se}"${dis}>${SELL_ICO}${esc(t('Sell'))}</button></span>`; };
 // Condition of a bag on offer. All five are required before it can be marked open to trade or sell; funk, stains
 // and repairs need a comment unless the answer is none / no.
 const WEAR = ['Like new', 'Light', 'Moderate', 'Heavy', 'Beat up'], LIFE = [['long', 'Decades'], ['years', 'Years'], ['short', 'A season or two'], ['last', 'On its last legs']], LIFE_UI = [...LIFE].reverse();
@@ -775,6 +775,12 @@ function openConditionForm(bagId, openToValue) {
   form.querySelectorAll('.cond-field .chip').forEach((ch) => ch.addEventListener('click', () => { ch.parentElement.querySelectorAll('.chip').forEach((q) => { q.classList.toggle('active', q === ch); q.setAttribute('aria-pressed', String(q === ch)); });
     const v = JSON.parse(ch.dataset.v), note = ch.closest('.cond-field').querySelector('.cond-note-in'); note.hidden = !(v && v !== 'none'); if (!note.hidden) note.focus(); suggest(); }));
   if (form.new_usd) { form.new_usd.addEventListener('input', suggest); suggest(); }
+  // Selling a bag whose condition is already on file: say so, and go straight to the price.
+  if (cleanCondition(b.condition) && /^(sell|both)$/.test(openToValue) && form.asking_usd) {
+    $('h2', form).textContent = t('Sell this bag');
+    const n = $('h2 + .note', form); if (n) n.textContent = t('Your condition report is filled in from before. Check it, then set your asking price.');
+    setTimeout(() => { const box = form.asking_usd.closest('label') || form.asking_usd; box.scrollIntoView({ block: 'center', behavior: 'smooth' }); form.asking_usd.focus({ preventScroll: true }); }, 60);
+  }
 }
 // Deals: a buyer or trader asks, the owner answers, both mark it done, then each rates the other.
 const dealsOn = (bagId) => (world.deals || []).filter((d) => d.bag_id === bagId && ['requested', 'accepted'].includes(d.status));
@@ -1674,7 +1680,7 @@ const langOptions = (sel) => LANGS.map((l) => `<option value="${l.code}" ${l.cod
 const SCHEME_INFO = {
   tron: { name: 'Tron', blurb: 'Neon, retro', sw: ['#07090a', '#b26bff', '#1de9d0', '#ff3dd8', '#ffd23f'] },
   flight: { name: 'Flight', blurb: 'Bright, modern', sw: ['#0b1020', '#ff6a3d', '#3d9bff', '#2ee59d', '#ffc93d'] },
-  canopy: { name: 'Canopy', blurb: 'Earth tones', sw: ['#12100c', '#d9814f', '#9cb36b', '#e0b050', '#7d9aa0'] },
+  canopy: { name: 'Canopy', blurb: 'Earth tones', sw: ['#12100c', '#8cc152', '#d9814f', '#e0b050', '#7d9aa0'] },
 };
 const schemePicker = (cur) => `<div class="schemes" role="radiogroup" aria-label="${esc(t('Colour scheme'))}">${SCHEMES.map((k) => { const i = SCHEME_INFO[k];
   return `<label class="scheme ${k === cur ? 'on' : ''}"><input type="radio" name="scheme" value="${k}" ${k === cur ? 'checked' : ''}><span class="sw">${i.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(i.name)}</b><span class="mono">${esc(t(i.blurb))}</span></label>`; }).join('')}</div>`;
@@ -2420,8 +2426,15 @@ document.addEventListener('click', async (e) => {
       // Trading or selling needs a full condition report (the same check the server makes); if it's missing or
       // incomplete, the condition form opens first and saving it also sets trade/sell.
       if (d.v && bg && !cleanCondition(bg.condition)) { openConditionForm(d.id, d.v); break; }
-      try { await call('setOpenTo', { id: d.id, open_to: d.v }); render(); toast(d.v ? t(OPEN_LABEL[d.v]) : t('Keeping it')); }
-      catch (err) { if (/condition/i.test(err.message) && d.v) openConditionForm(d.id, d.v); else toast(err.message); }
+      // Turning Sell on (already open to trade or not) opens the sell form with the condition filled in from what's on
+      // file, so all that's left is the price: asking price, with the suggestion from price new.
+      if (bg && (d.v === 'sell' || d.v === 'both') && !(+bg.asking_usd >= 1 && (openTo(bg) === 'sell' || openTo(bg) === 'both'))) { openConditionForm(d.id, d.v); break; }
+      // Saving takes a moment on the live site: show it working in the button you pressed until it's done.
+      const btn = e.target.closest('[data-act="set-open"]'), group = btn && btn.parentElement ? [...btn.parentElement.querySelectorAll('[data-act="set-open"]')] : [];
+      if (btn) { btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true'); group.forEach((x) => { x.disabled = true; }); }
+      const undo = () => { if (btn) { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); group.forEach((x) => { x.disabled = false; }); } };
+      try { await call('setOpenTo', { id: d.id, open_to: d.v }); undo(); render(); toast(d.v ? t(OPEN_LABEL[d.v]) : t('Keeping it')); }
+      catch (err) { undo(); if (/condition/i.test(err.message) && d.v) openConditionForm(d.id, d.v); else toast(err.message); }
       break; }
     case 'edit-condition': { e.stopPropagation(); const bg = world.bags.find((x) => x.id === d.id); if (bg) openConditionForm(d.id, openTo(bg)); break; }
     case 'ask-deal': e.stopPropagation(); openDealForm(d.id); break;

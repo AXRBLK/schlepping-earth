@@ -1104,3 +1104,19 @@ dialog, #modal:has(.bagprof) { max-height: calc(100vh - 48px); max-height: calc(
 .mb-name { z-index: 2; }
 /* A picked chip keeps its light text while the pointer is on it (hover used to turn it purple on purple) */
 .chip.active:hover, .chip.active:focus-visible { color: var(--neon-ink) !important; background: var(--neon) !important; border-color: var(--neon) !important; }
+
+/* Trade / Sell while saving: a light sweep runs through the pressed button */
+[data-act="set-open"].busy { position: relative; overflow: hidden; cursor: progress; opacity: 1 !important; }
+[data-act="set-open"].busy::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .45) 50%, transparent 80%); transform: translateX(-100%); animation: open-sweep 0.9s ease-in-out infinite; pointer-events: none; }
+[data-act="set-open"]:disabled:not(.busy) { opacity: .55; }
+@keyframes open-sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { [data-act="set-open"].busy::after { animation: open-pulse 1.2s ease-in-out infinite; transform: none; background: rgba(255, 255, 255, .3); } }
+@keyframes open-pulse { 50% { opacity: .2; } }
+
+/* Sell, when on, a step darker than Trade so the two read as separate toggles */
+.open-toggles button.sell.on { background: color-mix(in srgb, var(--neon) 78%, #000); border-color: color-mix(in srgb, var(--neon) 78%, #000); }
+
+/* Canopy: the highlight (buttons that are on, primary buttons, picked chips, links) is green, readable in light and
+   dark; schleps keep their earthy orange. */
+[data-scheme="canopy"] { --neon: #8cc152; --neon-ink: #0d1a05; --c-schlep: #d9814f; }
+[data-theme="paper"][data-scheme="canopy"] { --neon: #2f6b2a; --neon-ink: #ffffff; --c-schlep: #b5562c; }
