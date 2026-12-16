@@ -413,6 +413,7 @@ if (typeof ResizeObserver !== 'undefined') { let seen = 0; new ResizeObserver(()
 function fitSearch() {
   const top = $('#top'), q = $('#top .search'), acts = $('#actions'), brand = $('#top .brandbox');
   if (!top || !q || !acts) return;
+  fitTabletRow();
   top.classList.remove('search-inline');
   if ($('#view-toggle')) $('#view-toggle').style.marginRight = ''; // measure from the resting layout
   if (window.innerWidth < 1000) centerToggle();
@@ -423,6 +424,17 @@ function fitSearch() {
   const b = { left: Math.min(acts.getBoundingClientRect().left, vt ? vt.getBoundingClientRect().left : Infinity) };
   if (a.right + 12 > b.left || a.left - 12 < c.right) top.classList.add('search-inline');
   centerToggle();
+}
+// 601–999px: logo, switch and buttons share one row. Tighten in steps until the buttons stop wrapping under the logo.
+function fitTabletRow() {
+  const top = $('#top'), acts = $('#actions'), brand = $('#top .brandbox'), vt = $('#view-toggle');
+  if (!top || !acts || !brand) return;
+  top.classList.remove('t-icons', 't-mark');
+  if (window.innerWidth <= 600 || window.innerWidth >= 1000) return;
+  const fits = () => { const b = brand.getBoundingClientRect(), a = acts.getBoundingClientRect(), v = vt ? vt.getBoundingClientRect() : a; return a.top < b.bottom && v.top < b.bottom && a.right <= window.innerWidth + 1; };
+  if (fits()) return;
+  top.classList.add('t-icons'); if (fits()) return;
+  top.classList.add('t-mark');
 }
 // Globe/Matrix sits halfway between the search bar and the buttons on the right.
 function centerToggle() {

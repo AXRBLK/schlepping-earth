@@ -71,7 +71,7 @@ export function flagFor(lang, homeCc) {
 const emoji = (cc) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🏳');
 // Flag images (flag-icons, MIT) because Windows does not draw flag emoji; emoji is the fallback.
 export const flagImg = (cc) => /^[A-Z]{2}$/.test(cc)
-  ? `<img class="flag" src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/${cc.toLowerCase()}.svg" alt="${emoji(cc)}" width="20" height="15" onerror="this.replaceWith(document.createTextNode(this.alt))">`
+  ? `<img class="flag" src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/${cc.toLowerCase()}.svg" alt="${emoji(cc)}" width="20" height="15" onerror="const s=document.createElement('span');s.className='flag';s.textContent=this.alt;this.replaceWith(s)">`
   : `<span class="flag">${emoji(cc)}</span>`;
 
 // Map a browser language like "pt-BR" or "he" onto a supported code.

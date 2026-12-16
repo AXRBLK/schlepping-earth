@@ -977,7 +977,7 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
   #view-toggle span { display: none; }
   #view-toggle .ico, #view-toggle .ico.bul { width: 22px; height: 22px; }
 }
-html.matrix-open [data-act="toggle-feed"] { display: none !important; }
+@media (max-width: 600px) { html.matrix-open [data-act="toggle-feed"] { display: none !important; } }
 @media (max-width: 380px) { #actions { gap: 6px; } #actions button { padding-left: 9px; padding-right: 9px; } }
 /* Phone: nothing may pan sideways. The legend wraps instead of running off the left edge, and the page itself can't scroll. */
 @media (max-width: 900px) {
@@ -1021,18 +1021,30 @@ html.matrix-open [data-act="toggle-feed"] { display: none !important; }
 /* Loading ripple around the globe's edge: soft grey in both modes */
 :root { --ripple: rgba(170, 176, 180, .7); }
 [data-theme="paper"] { --ripple: rgba(110, 112, 116, .6); }
-/* Tablet / large phone (601–999px): logo on row one, the buttons on row two, then search with the Globe/Matrix
-   switch right under the buttons. Same rows in both views, so the switch never moves. */
+/* Tablet / large phone (601–999px): one top row — logo, Globe/Matrix switch, then the buttons — and search under it.
+   If the row doesn't fit, the page tightens it in steps (js fitTabletRow): switch to icons, then logo mark only. */
 @media (min-width: 601px) and (max-width: 999px) {
-  #top { flex-wrap: wrap; }
-  #top .brandbox { order: 0; }
-  #top::before { content: ''; order: 1; flex: 0 0 100%; height: 0; }
-  #top #actions { order: 2; flex: 1 1 100%; margin-left: 0; justify-content: flex-end; }
-  #top .search { order: 3; flex: 1 1 auto; min-width: 0; }
-  #top #view-toggle { order: 4; margin-left: auto; margin-right: 0 !important; }
+  #top { flex-wrap: wrap; align-items: center; }
+  #top .brandbox { order: 0; flex: none; }
+  #top #tagline { display: none; }
+  #top #view-toggle { order: 1; margin-left: auto; margin-right: 0 !important; flex: none; }
+  #top #actions { order: 2; flex: none; margin-left: 0; flex-wrap: nowrap; }
+  #top .search { order: 3; flex: 1 1 100%; }
+  #top.t-icons #view-toggle span { display: none; }
+  #top.t-icons #view-toggle button { padding: 7px 10px; }
+  #top.t-mark .brandbox .wm { display: none; }
+}
 }
 
 .paste-zone { flex: 1 1 100%; min-height: 48px; padding: 12px; border: 1px dashed var(--line); color: var(--dim); font: 13px var(--mono); -webkit-user-select: text; user-select: text; outline: none; cursor: text; }
 .paste-zone:focus { border-color: var(--neon); }
 .paste-zone:empty::before { content: attr(data-ph); color: var(--dim); pointer-events: none; }
 .paste-zone[hidden] { display: none; }
+/* 601–999px: in the matrix, Top lists keeps its space (just invisible) so the switch doesn't shift between views */
+@media (min-width: 601px) and (max-width: 999px) {
+  html.matrix-open #top [data-act="toggle-feed"] { visibility: hidden; }
+  #top .brandbox { width: auto; display: flex; flex-direction: column; }
+  #top .brandbox .wordmark { display: flex; }
+  #top .brandbox .wordmark .mark { width: 40px; height: 40px; }
+}
+@media (min-width: 601px) and (max-width: 999px) { #top { padding: 10px 14px; } #top .wordmark { font-size: 18px; } }

@@ -28,7 +28,11 @@ export function createGlobe(canvas, opts = {}) {
 
   let W = 0, H = 0, CX = 0, CY = 0, refK = 200, dpr = 1, baseK = 200, k = 200, rot = [20, -18];
   let land = null, points = [], arcs = [], hoverId = null, theme = {};
-  let loadOn = false, loadT0 = 0, loadOff = 0, lastRipple = 0;
+  // The ripple starts with the globe itself and runs until the page's data AND the coastlines are in, and for at least
+  // one full pulse, so a fast load (the demo world is instant) still shows it rather than a blink.
+  let loadOn = true, loadT0 = performance.now(), loadOff = 0, lastRipple = 0, dataIn = false, landIn = false;
+  const MIN_RIPPLE_MS = 2600;
+  const maybeStop = (now) => { if (loadOn && dataIn && landIn && now - loadT0 >= MIN_RIPPLE_MS) { loadOn = false; loadOff = now; } };
   let dirty = true, lastInput = 0, lastSpin = 0, idleFrom = 0, anim = null, arcT0 = performance.now(), running = true;
   const maxZoom = () => (opts.maxZoom ? opts.maxZoom() : 7.5);
 
@@ -163,6 +167,7 @@ export function createGlobe(canvas, opts = {}) {
       const idle = now - Math.max(lastInput, idleFrom);
       if (idle < 120000 && document.hasFocus() && now - lastSpin >= 48) { rot[0] += 0.0021 * Math.min(100, now - (lastSpin || now - 48)); lastSpin = now; dirty = true; }
     }
+    maybeStop(now);
     if ((loadOn || loadOff) && !reduceMotion && now - lastRipple >= 40) { lastRipple = now; dirty = true; } // ~25 fps is plenty for a slow pulse
     if (dirty) { dirty = false; draw(now); }
     requestAnimationFrame(frame);
@@ -245,7 +250,7 @@ export function createGlobe(canvas, opts = {}) {
       const xy = projection(lngLat); return !!xy && xy[0] >= 0 && xy[1] >= 0 && xy[0] <= W && xy[1] <= H;
     },
     // Loading ripple around the edge: on while the world's data is on its way.
-    setLoading(on) { const now = performance.now(); if (on && !loadOn) { loadOn = true; loadT0 = now; loadOff = 0; } else if (!on && loadOn) { loadOn = false; loadOff = now; } dirty = true; },
+    setLoading(on) { const now = performance.now(); if (on) { dataIn = false; if (!loadOn) { loadOn = true; loadT0 = now; loadOff = 0; } } else { dataIn = true; maybeStop(now); } dirty = true; },
     get loading() { return loadOn; },
     get baseScale() { return baseK; },
     get refScale() { return refK; },
@@ -258,7 +263,7 @@ export function createGlobe(canvas, opts = {}) {
 
   window.addEventListener('focus', () => { idleFrom = performance.now(); lastSpin = 0; });
   readTheme(); resize(); requestAnimationFrame(frame);
-  fetch(LAND_URL).then((r) => r.json()).then((topo) => { land = { type: 'MultiLineString', coordinates: topoArcsToLines(topo) }; dirty = true; })
-    .catch(() => { /* no coastlines: the graticule globe still works */ });
+  fetch(LAND_URL).then((r) => r.json()).then((topo) => { land = { type: 'MultiLineString', coordinates: topoArcsToLines(topo) }; landIn = true; dirty = true; })
+    .catch(() => { landIn = true; /* no coastlines: the graticule globe still works */ });
   return api;
 }
