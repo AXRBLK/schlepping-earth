@@ -140,15 +140,22 @@ export function createGlobe(canvas, opts = {}) {
   // When loading ends the last ones finish fading over about a second instead of vanishing.
   const RIPPLE_MS = 4200, RIPPLES = 3, FADE_MS = 1100;
   function ripples(now) {
-    if (reduceMotion || (!loadOn && !loadOff)) return;
-    const fade = loadOn ? Math.min(1, (now - loadT0) / 600) : Math.max(0, 1 - (now - loadOff) / FADE_MS);
+    if (!loadOn && !loadOff) return;
+    const fade = loadOn ? Math.min(1, (now - loadT0) / 400) : Math.max(0, 1 - (now - loadOff) / FADE_MS);
     if (!loadOn && fade <= 0) { loadOff = 0; return; }
     ctx.save(); ctx.strokeStyle = theme.ripple;
     for (let i = 0; i < RIPPLES; i++) {
+      if (reduceMotion) {
+        // Reduced motion: the rings stay put and only breathe (opacity), nothing moves outward.
+        const u = (i + 1) / (RIPPLES + 1), breathe = 0.5 + 0.5 * Math.sin((now - loadT0) / 700 - i * 0.9);
+        ctx.globalAlpha = fade * (1 - u) * (0.35 + 0.65 * breathe);
+        ctx.beginPath(); ctx.arc(CX, CY, k * (1 + 0.3 * u), 0, Math.PI * 2); ctx.lineWidth = 1.2; ctx.stroke();
+        continue;
+      }
       const u = (((now - loadT0) / RIPPLE_MS) + i / RIPPLES) % 1, e = easeOut(u);
-      ctx.globalAlpha = fade * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u) * 1.2; // eases in, then thins out as it spreads
+      ctx.globalAlpha = Math.min(1, fade * Math.sin(Math.PI * Math.min(1, u * 1.25)) * (1 - u) * 1.9); // eases in, then thins out as it spreads
       if (ctx.globalAlpha < 0.01) continue;
-      ctx.beginPath(); ctx.arc(CX, CY, k * (1 + 0.34 * e), 0, Math.PI * 2); ctx.lineWidth = 1.3 - 0.7 * e; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CX, CY, k * (1.01 + 0.38 * e), 0, Math.PI * 2); ctx.lineWidth = 1.8 - 1 * e; ctx.stroke();
     }
     ctx.restore();
   }
@@ -168,7 +175,7 @@ export function createGlobe(canvas, opts = {}) {
       if (idle < 120000 && document.hasFocus() && now - lastSpin >= 48) { rot[0] += 0.0021 * Math.min(100, now - (lastSpin || now - 48)); lastSpin = now; dirty = true; }
     }
     maybeStop(now);
-    if ((loadOn || loadOff) && !reduceMotion && now - lastRipple >= 40) { lastRipple = now; dirty = true; } // ~25 fps is plenty for a slow pulse
+    if ((loadOn || loadOff) && now - lastRipple >= 40) { lastRipple = now; dirty = true; } // ~25 fps is plenty for a slow pulse
     if (dirty) { dirty = false; draw(now); }
     requestAnimationFrame(frame);
   }
