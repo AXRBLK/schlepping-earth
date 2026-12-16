@@ -144,7 +144,7 @@ export function createGlobe(canvas, opts = {}) {
     const fade = loadOn ? Math.min(1, (now - loadT0) / 400) : Math.max(0, 1 - (now - loadOff) / FADE_MS);
     if (!loadOn && fade <= 0) { loadOff = 0; return; }
     ctx.save(); ctx.strokeStyle = theme.ripple;
-    const RIPPLE_OPACITY = 0.5; // half strength, both themes, both versions
+    const RIPPLE_OPACITY = 0.05; // rings peak at 5% opacity, both themes, both versions
     for (let i = 0; i < RIPPLES; i++) {
       if (reduceMotion) {
         // Reduced motion: the rings stay put and only breathe (opacity), nothing moves outward.

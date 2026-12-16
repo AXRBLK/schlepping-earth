@@ -1019,8 +1019,8 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 .paste-row .paste-msg:empty { display: none; }
 
 /* Loading ripple around the globe's edge: soft grey in both modes */
-:root { --ripple: rgba(200, 205, 210, .85); }
-[data-theme="paper"] { --ripple: rgba(90, 92, 96, .8); }
+:root { --ripple: rgb(200, 205, 210); }
+[data-theme="paper"] { --ripple: rgb(90, 92, 96); }
 /* Tablet / large phone (601–999px): one top row — logo, Globe/Matrix switch, then the buttons — and search under it.
    If the row doesn't fit, the page tightens it in steps (js fitTabletRow): switch to icons, then logo mark only. */
 @media (min-width: 601px) and (max-width: 999px) {
