@@ -1678,7 +1678,7 @@ const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'
 const langOptions = (sel) => LANGS.map((l) => `<option value="${l.code}" ${l.code === sel ? 'selected' : ''}>${esc(l.name)} · ${esc(l.english)}</option>`).join('');
 
 const SCHEME_INFO = {
-  tron: { name: 'Tron', blurb: 'Neon, retro', sw: ['#07090a', '#b26bff', '#1de9d0', '#ff3dd8', '#ffd23f'] },
+  tron: { name: 'RP1', blurb: 'Neon, retro', sw: ['#07090a', '#b26bff', '#1de9d0', '#ff3dd8', '#ffd23f'] },
   flight: { name: 'Flight', blurb: 'Bright, modern', sw: ['#0b1020', '#ff6a3d', '#3d9bff', '#2ee59d', '#ffc93d'] },
   canopy: { name: 'Canopy', blurb: 'Earth tones', sw: ['#12100c', '#8cc152', '#d9814f', '#e0b050', '#7d9aa0'] },
 };
