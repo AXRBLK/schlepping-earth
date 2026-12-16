@@ -1076,3 +1076,17 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 .sugg-bag .sb-txt b { font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 .sugg-bag .sb-txt .mono { font-size: 11px; }
 .sugg-bags .sugg-none, .sugg-bags .sugg-back { align-self: flex-start; font-size: 12px; }
+
+/* Top lists open (phones/tablets): the button reads as selected, and a red ✕ closes the panel */
+[data-act="toggle-feed"].on { background: var(--neon) !important; border-color: var(--neon) !important; color: var(--bg) !important; }
+.feed-x { display: none; }
+@media (max-width: 900px) {
+  body.feed-open .feed-x { display: inline-flex; position: fixed; z-index: 9; top: calc(var(--top-h, 104px) + 14px); right: 16px; width: 36px; height: 36px; padding: 0; align-items: center; justify-content: center; border-radius: 50%; background: var(--danger); border: 0; color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); cursor: pointer; }
+  .feed-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+  body.feed-open .tabs { padding-right: 48px; }
+}
+/* Matrix (phones/tablets): Clear filters beside the Filters button, a quieter secondary highlight */
+.mx-clearbtn { display: none; }
+@media (max-width: 900px) {
+  .mx-clearbtn { display: inline-flex; align-items: center; order: 2; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 8px 12px; background: color-mix(in srgb, var(--neon) 14%, transparent); color: var(--neon); border: 1px solid color-mix(in srgb, var(--neon) 55%, transparent); cursor: pointer; }
+}

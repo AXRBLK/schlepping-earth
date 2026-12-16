@@ -465,6 +465,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(fa
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => centerToggle()); ['#view-toggle', '#actions', '#top .search'].forEach((q) => { const el = document.querySelector(q); if (el) ro.observe(el); }); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitSearch());
 if (document.fonts) document.fonts.ready.then(() => fitSearch());
+// Top lists (phones and tablets): the button shows when the lists are open, and a red ✕ on the panel closes them.
+function syncFeedBtn() {
+  const on = document.body.classList.contains('feed-open');
+  document.querySelectorAll('[data-act="toggle-feed"]').forEach((b) => { if (b.classList.contains('feed-x')) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  let x = document.querySelector('.feed-x');
+  if (!x) { x = document.createElement('button'); x.type = 'button'; x.className = 'feed-x'; x.dataset.act = 'toggle-feed'; x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; document.body.appendChild(x); }
+  x.setAttribute('aria-label', t('Close top lists')); x.title = t('Close top lists');
+}
 function renderTop() {
   applyScheme();
   const m = me(), a = [];
@@ -478,6 +486,7 @@ function renderTop() {
   $('#theme-slot').innerHTML = '';
   if (cfg().translation) a.push(langButton());
   $('#actions').innerHTML = a.join('');
+  syncFeedBtn();
   // Log schlep and Add bag sit on their own row, right under the language button.
   let qa = $('#quick-adds');
   if (!qa) { qa = document.createElement('div'); qa.id = 'quick-adds'; document.body.appendChild(qa); }
@@ -1022,6 +1031,7 @@ function renderMatrix() {
   el.innerHTML = `<div class="mx-top"><div><div class="mono dim">${esc(t('Bag matrix'))}</div><h2>${esc(t('A world of bags'))}</h2></div>
       <div class="mx-sizewrap"><span class="mx-sizelabel mono" aria-hidden="true">${esc(t('Size'))}<svg viewBox="0 0 8 12" width="6" height="9"><path d="M1.5 1.5L6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="seg mx-size" role="group" aria-label="${esc(t('Bubble size'))}">${sizeBtn('count', t('Carried by'))}${sizeBtn('km', t('Km'))}${sizeBtn('score', t('Score'))}</div></div>
       <button type="button" class="mx-filterbtn" data-mx="filterstoggle" aria-expanded="${!!mx.filtersOpen}" aria-controls="mx-filters">${esc(mx.filtersOpen ? t('Hide filters') : t('Filters'))}${active ? `<span class="n">${active}</span>` : ''}</button>
+      ${active ? `<button type="button" class="mx-clearbtn" data-mx="clear">${esc(t('Clear filters'))}</button>` : ''}
       </div>
     <div class="mx-filters" id="mx-filters">
       <div class="dlabel">${esc(t('Category'))}</div><div class="chips">${catsAll.map((c) => `<button class="chip ${mx.cats.has(c) ? 'active' : ''}" data-mx="cats" data-k="${esc(c)}" aria-pressed="${mx.cats.has(c)}" style="--cc:${catColor(c)}"><i class="catdot"></i>${esc(catName(c))}</button>`).join('')}</div>
@@ -2370,7 +2380,7 @@ document.addEventListener('click', async (e) => {
     case 'tab': state.tab = d.tab; renderFeed(); break;
     case 'people-scope': state.peopleScope = d.k; renderFeed(); break;
     case 'tp-toggle': state.tp[d.k] = !state.tp[d.k]; state.tab = 'trading'; renderFeed(); break;
-    case 'toggle-feed': document.body.classList.toggle('feed-open'); break;
+    case 'toggle-feed': document.body.classList.toggle('feed-open'); syncFeedBtn(); break;
     case 'theme': setTheme(state.theme === 'night' ? 'paper' : 'night'); break;
     case 'lang-menu': if ($('#lang-pop').hidden) openLangMenu(); else closeLangMenu(); break;
     case 'set-lang': chooseLanguage(d.code); break;
@@ -2434,8 +2444,8 @@ document.addEventListener('click', async (e) => {
     case 'add-moment': e.stopPropagation(); openMomentForm(d.id); break;
     case 'close-modal': if (isBagProfile()) zoomBagModal(false); else $('#modal').close(); break;
     case 'close-drawer': state.sel = state.hot = state.city = null; render(); break;
-    case 'open-schleper': document.body.classList.remove('feed-open'); select(d.id); break;
-    case 'open-schlep': { const s = world.schleps.find((x) => x.id === d.id); document.body.classList.remove('feed-open'); if (s) select(s.schleper_id, s.id); break; }
+    case 'open-schleper': document.body.classList.remove('feed-open'); syncFeedBtn(); select(d.id); break;
+    case 'open-schlep': { const s = world.schleps.find((x) => x.id === d.id); document.body.classList.remove('feed-open'); syncFeedBtn(); if (s) select(s.schleper_id, s.id); break; }
     case 'hot-schlep': select(state.sel, state.hot === d.id ? null : d.id); break;
     case 'fly-home': { const s = S.get(d.id); globe.flyTo([s.home_lng, s.home_lat], globe.baseScale * 2 ** (ENTER_FLAT + 1.4 - zoomForScale(globe.baseScale, s.home_lat)), 1500); break; }
     case 'fly-city': globe.flyTo([+d.lng, +d.lat], globe.baseScale * 6, 1500); break;
