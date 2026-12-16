@@ -1,6 +1,6 @@
 /* global d3, google */
 import { suggestModels, sameModel, capIn } from './modelkey.js';
-import { world, call, findBagPhotos, DEMO, CAN_GO_LIVE, setDemoMode, DEFAULT_CONFIG, DEFAULT_POINTS, fallbackToDemo, setToken, hasToken, demoSignIn, demoSignOut, resetDemo, isPrivate, OUTPOST_KINDS, PIN_CATEGORIES, DEMO_SWITCH_KEY, LOCAL, DEMO_FALLBACK, BAG_COLORS, MATERIALS, LINKISH, authCall, getToken, newPreview } from './api.js';
+import { world, call, cleanCondition, findBagPhotos, DEMO, CAN_GO_LIVE, setDemoMode, DEFAULT_CONFIG, DEFAULT_POINTS, fallbackToDemo, setToken, hasToken, demoSignIn, demoSignOut, resetDemo, isPrivate, OUTPOST_KINDS, PIN_CATEGORIES, DEMO_SWITCH_KEY, LOCAL, DEMO_FALLBACK, BAG_COLORS, MATERIALS, LINKISH, authCall, getToken, newPreview } from './api.js';
 import { createGlobe, zoomForScale } from './globe.js';
 import { createMap } from './map.js';
 import { prepareBagPhoto } from './cutout.js';
@@ -2417,7 +2417,12 @@ document.addEventListener('click', async (e) => {
     case 'my-trunk': select(world.me); break;
     case 'edit-profile': openProfileForm(); break;
     case 'set-open': { e.stopPropagation(); const bg = world.bags.find((x) => x.id === d.id);
-      if (d.v && bg && !condOf(bg)) openConditionForm(d.id, d.v); else await act('setOpenTo', { id: d.id, open_to: d.v }, d.v ? t(OPEN_LABEL[d.v]) : t('Keeping it')); break; }
+      // Trading or selling needs a full condition report (the same check the server makes); if it's missing or
+      // incomplete, the condition form opens first and saving it also sets trade/sell.
+      if (d.v && bg && !cleanCondition(bg.condition)) { openConditionForm(d.id, d.v); break; }
+      try { await call('setOpenTo', { id: d.id, open_to: d.v }); render(); toast(d.v ? t(OPEN_LABEL[d.v]) : t('Keeping it')); }
+      catch (err) { if (/condition/i.test(err.message) && d.v) openConditionForm(d.id, d.v); else toast(err.message); }
+      break; }
     case 'edit-condition': { e.stopPropagation(); const bg = world.bags.find((x) => x.id === d.id); if (bg) openConditionForm(d.id, openTo(bg)); break; }
     case 'ask-deal': e.stopPropagation(); openDealForm(d.id); break;
     case 'open-bag': mx.pick = null;
