@@ -1048,3 +1048,9 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
   #top .brandbox .wordmark .mark { width: 40px; height: 40px; }
 }
 @media (min-width: 601px) and (max-width: 999px) { #top { padding: 10px 14px; } #top .wordmark { font-size: 18px; } }
+
+/* Search: chunky magnifier on the left; it takes the accent while you search */
+#top .search .q-ico { position: absolute; left: 2px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--ink); pointer-events: none; transition: color .15s; z-index: 1; }
+#top .search input#q { padding-left: 28px !important; }
+#top .search:focus-within .q-ico { color: var(--neon); }
+@media (min-width: 1000px) { #top.search-inline .search { position: relative; left: auto; } }
