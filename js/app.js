@@ -1363,10 +1363,30 @@ function openStudioForm(modelId, color) {
     busy = false;
   };
   form.photo.addEventListener('change', () => take(form.photo.files[0]));
+  removablePhoto(form, form.photo, () => { photo = null; });
   // Paste a copied image (button or Cmd/Ctrl+V), or drop a file on the form.
   pastePhoto(form, form.photo);
   form.addEventListener('dragover', (e) => e.preventDefault());
   form.addEventListener('drop', (e) => { const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); take(f); } });
+}
+// Every photo picker gets a "Remove photo" once a picture is in: it clears the picker and the prepared picture, puts
+// the empty box back, and you can choose, paste or drop another. onClear resets the form's own state.
+function removablePhoto(form, input, onClear, emptyHTML) {
+  const box = $('.preview', form), wasHidden = box ? box.hidden : false, empty = emptyHTML !== undefined ? emptyHTML : box ? box.innerHTML : '';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'small ghost photo-rm'; btn.hidden = true;
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${esc(t('Remove photo'))}`;
+  (box || input.closest('label')).after(btn);
+  const sync = () => { btn.hidden = box ? !box.querySelector('img') : !input.files.length; };
+  input.addEventListener('change', sync);
+  if (box) new MutationObserver(sync).observe(box, { childList: true, subtree: true });
+  btn.addEventListener('click', () => {
+    input.value = ''; onClear();
+    if (box) { box.innerHTML = empty; box.hidden = wasHidden; }
+    const err = $('.err', form); if (err) err.textContent = '';
+    sync(); input.focus();
+  });
+  sync();
+  return btn;
 }
 // A photo picker that also takes a copied image: a "Paste image" button (phones have no Cmd+V), plus Cmd/Ctrl+V anywhere in the form.
 // The pasted image is handed to the file input, so each form keeps reading form.photo.files as before.
@@ -1972,6 +1992,7 @@ function openBagForm() {
   };
   form.photo.addEventListener('change', () => { if (form.photo.files[0]) chooser.reset(); });
   form.photo.addEventListener('change', prep);
+  removablePhoto(form, form.photo, () => { photo = null; });
   pastePhoto(form, form.photo);
 }
 
@@ -2032,7 +2053,6 @@ function openEditBagForm(bagId) {
       <div id="own-details"></div>
       <label>${esc(t('Photo'))}<input name="photo" type="file" accept="image/*"></label>
       <div class="preview">${safeImg(bag.image_url) ? `<img src="${esc(bag.image_url)}" alt="${esc(t('Bag photo preview'))}">` : `<span class="note" id="photo-status">${esc(t('No photo yet. Choose one, or copy one and paste it. A plain backdrop gives the cleanest cutout.'))}</span>`}</div>
-      ${safeImg(bag.image_url) ? `<button type="button" class="small ghost ed-rmphoto">${esc(t('Remove photo'))}</button>` : ''}
       <label>${esc(t('Nickname (optional)'))}<input name="nickname" maxlength="40" value="${esc(bag.nickname || '')}" placeholder="${esc(t('Old Faithful'))}"></label>
       <label>${esc(t('Places it’s been'))}<div id="places-field"></div></label>
       ${visibilityField(isPrivate(bag), 'bag')}
@@ -2068,8 +2088,8 @@ function openEditBagForm(bagId) {
   const tags = tagField($('#tag-field', form), tagsOfModel(m), () => []);
   const places = placesField($('#places-field', form), placesOf(bag));
   if (!canShared) form.querySelectorAll('.ed-shared input, .ed-shared select, .ed-shared button').forEach((x) => { x.disabled = true; });
-  const rm = $('.ed-rmphoto', form);
-  if (rm) rm.addEventListener('click', () => { removePhoto = true; photo = null; $('.preview', form).innerHTML = `<span class="note">${esc(t('The photo will be removed when you save.'))}</span>`; rm.remove(); });
+  removablePhoto(form, form.photo, () => { photo = null; removePhoto = !!safeImg(bag.image_url); },
+    safeImg(bag.image_url) ? `<span class="note">${esc(t('The photo will be removed when you save. Choose or paste another to replace it.'))}</span>` : `<span class="note" id="photo-status">${esc(t('No photo yet. Choose one, or copy one and paste it. A plain backdrop gives the cleanest cutout.'))}</span>`);
   form.photo.addEventListener('change', async () => {
     const file = form.photo.files[0], box = $('.preview', form); if (!file) return;
     busy = true; removePhoto = false; box.innerHTML = `<span class="note" id="photo-status">${esc(t('Looks great, sprucing it up a bit…'))}</span>`;
@@ -2322,6 +2342,7 @@ function openMomentForm(schlepId) {
   });
   setTimeout(() => $('#place-pick input', form).focus(), 0);
   form.photo.addEventListener('change', async () => { try { photo = (await prepareBagPhoto(form.photo.files[0], { cutout: false })).dataUrl; } catch (e) { photo = null; $('.err', form).textContent = e.message; } });
+  removablePhoto(form, form.photo, () => { photo = null; });
 }
 
 const REPAIR_METHODS = ['Hand stitched', 'Machine sewn', 'Patched', 'Zipper replaced', 'Zipper pull swapped', 'Buckle or hardware replaced', 'Strap replaced', 'Glued or seam sealed', 'Re-waxed or re-proofed', 'Professional repair', 'Warranty repair', 'Other'];
@@ -2350,6 +2371,7 @@ function openRepairForm(bagId) {
     try { photo = (await prepareBagPhoto(form.photo.files[0], { cutout: false })).dataUrl; box.innerHTML = `<img src="${photo}" alt="${esc(t('Repair photo preview'))}">`; }
     catch (e) { photo = null; box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   });
+  removablePhoto(form, form.photo, () => { photo = null; });
 }
 
 /* ---------------- search ---------------- */
