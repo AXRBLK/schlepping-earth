@@ -1058,13 +1058,24 @@ function layoutMatrix(list) {
   const centre = new Map(cats.map((c, i) => [c, cats.length === 1 ? [0, 0, 1] : fib(cats.length, i)]));
   // bag sizes as angles on the sphere: together they cover about half of its surface
   const sz = list.map((x) => 1 + 1.6 * Math.sqrt(val(x) / max)), unit = Math.sqrt((0.42 * 4) / sum(sz, (q) => q * q));
+  // Keep clear space between categories: estimate each category's cluster radius from its bags (as they pack,
+  // 1.22× apart, about 80% dense), and shrink every bag until neighbouring clusters leave a gap of MX_GAP between them.
+  // So as bags are added they get smaller instead of the categories running into each other.
+  const MX_GAP = 0.16, rho = new Map(cats.map((c) => [c, 0]));
+  list.forEach((x, i) => { const c = x.m.category || 'other', r = 1.22 * sz[i] * unit; rho.set(c, rho.get(c) + r * r); });
+  for (const c of cats) rho.set(c, Math.sqrt(rho.get(c) / 0.8));
+  let shrink = 1;
+  for (let i = 0; i < cats.length; i++) for (let j = i + 1; j < cats.length; j++) {
+    const p = centre.get(cats[i]), q = centre.get(cats[j]), sep = Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])));
+    shrink = Math.min(shrink, Math.max(0.15, (sep - MX_GAP) / (rho.get(cats[i]) + rho.get(cats[j]))));
+  }
   const prev = new Map(mx.nodes.map((n) => [n.d.m.id, n]));
   const ns = list.map((x, i) => {
-    const c = centre.get(x.m.category || 'other'), k = groups.get(x.m.category || 'other').indexOf(x), a = k * 2.39996, d = 0.12 * Math.sqrt(k + 0.5);
+    const c = centre.get(x.m.category || 'other'), k = groups.get(x.m.category || 'other').indexOf(x), a = k * 2.39996, d = 0.12 * shrink * Math.sqrt(k + 0.5);
     // start near the category centre, nudged out on a spiral
     const t1 = norm3(Math.abs(c[1]) < 0.9 ? [-c[2], 0, c[0]] : [1, 0, 0]), t2 = [c[1] * t1[2] - c[2] * t1[1], c[2] * t1[0] - c[0] * t1[2], c[0] * t1[1] - c[1] * t1[0]];
     const v = norm3([c[0] + d * (Math.cos(a) * t1[0] + Math.sin(a) * t2[0]), c[1] + d * (Math.cos(a) * t1[1] + Math.sin(a) * t2[1]), c[2] + d * (Math.cos(a) * t1[2] + Math.sin(a) * t2[2])]);
-    return { d: x, cat: x.m.category || 'other', ang: sz[i] * unit, v };
+    return { d: x, cat: x.m.category || 'other', ang: sz[i] * unit * shrink, v };
   });
   // relax: bags push apart (by their angular size), and are pulled back toward their category's centre
   for (let it = 0; it < 220; it++) {
@@ -1073,7 +1084,7 @@ function layoutMatrix(list) {
       const p = ns[i], q = ns[j], dx = p.v[0] - q.v[0], dy = p.v[1] - q.v[1], dz = p.v[2] - q.v[2], d = Math.hypot(dx, dy, dz) || 1e-3, min = (p.ang + q.ang) * 1.22;
       if (d < min) { const push = (min - d) / d * 0.5; f[i][0] += dx * push; f[i][1] += dy * push; f[i][2] += dz * push; f[j][0] -= dx * push; f[j][1] -= dy * push; f[j][2] -= dz * push; }
     }
-    const pull = 0.03 * (1 - it / 260);
+    const pull = 0.05 * (1 - it / 260); // a firmer pull home keeps each category a tight cluster
     ns.forEach((n, i) => { const c = centre.get(n.cat); n.v = norm3([n.v[0] + f[i][0] + (c[0] - n.v[0]) * pull, n.v[1] + f[i][1] + (c[1] - n.v[1]) * pull, n.v[2] + f[i][2] + (c[2] - n.v[2]) * pull]); });
   }
   // DOM: reuse elements so filtered bags glide on the sphere; new ones fade in, removed ones fade out
@@ -1114,11 +1125,24 @@ function layoutMatrix(list) {
   showPick();
   startSpin();
 }
-function rot3(v) {
-  const { lam, phi } = mx.rot, cl = Math.cos(lam), sl = Math.sin(lam), cp = Math.cos(phi), sp = Math.sin(phi);
-  const x1 = v[0] * cl + v[2] * sl, z1 = -v[0] * sl + v[2] * cl, y2 = v[1] * cp - z1 * sp, z2 = v[1] * sp + z1 * cp;
-  return [x1, y2, z2];
+// The matrix turns like a ball: its orientation is a 3×3 rotation, and every drag, wheel turn or idle step
+// rotates it about the screen's own axes (vertical for side to side, horizontal for up and down), with no limit.
+function mxM() {
+  if (!mx.M) { const { lam, phi } = mx.rot, cl = Math.cos(lam), sl = Math.sin(lam), cp = Math.cos(phi), sp = Math.sin(phi); mx.M = [cl, 0, sl, -sp * -sl, cp, -sp * cl, cp * -sl, sp, cp * cl]; }
+  return mx.M;
 }
+function turnMx(ay, ax) {
+  // ay: about the screen's vertical axis (drag right turns the front to the right); ax: about the horizontal axis (drag down tips the top toward you)
+  const M = mxM(), cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+  const R = [cy, 0, sy, sx * sy, cx, -sx * cy, -cx * sy, sx, cx * cy]; // Rx(ax) · Ry(ay)
+  const N = new Array(9);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) N[r * 3 + c] = R[r * 3] * M[c] + R[r * 3 + 1] * M[3 + c] + R[r * 3 + 2] * M[6 + c];
+  // keep it a clean rotation (rounding drifts over thousands of turns)
+  const a = norm3([N[0], N[3], N[6]]), b0 = [N[1], N[4], N[7]], d = a[0] * b0[0] + a[1] * b0[1] + a[2] * b0[2], b = norm3([b0[0] - d * a[0], b0[1] - d * a[1], b0[2] - d * a[2]]);
+  const c3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  mx.M = [a[0], b[0], c3[0], a[1], b[1], c3[1], a[2], b[2], c3[2]];
+}
+function rot3(v) { const M = mxM(); return [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]]; }
 function startSpin() { mx.movedAt = performance.now(); mx.drawn = false; if (mx.raf) return; mx.last = performance.now(); mx.raf = requestAnimationFrame(spinFrame); }
 function spinFrame(now) {
   mx.raf = 0;
@@ -1131,7 +1155,10 @@ function spinFrame(now) {
   if ((held && !mx.drag && settled && mx.drawn) || now - mx.last < 30) { mx.raf = requestAnimationFrame(spinFrame); return; }
   const dt = Math.min(0.05, (now - mx.last) / 1000); mx.last = now; mx.drawn = true;
   const W = space.clientWidth, H = space.clientHeight, cx = W / 2, cy = H / 2;
-  if (!paused) mx.rot.lam += dt * 0.07;
+  if (mx.fling && !mx.drag) { // a flicked ball keeps rolling for a moment, then the slow spin takes over again
+    turnMx(mx.fling[0] * dt, mx.fling[1] * dt); const f = Math.pow(0.04, dt); mx.fling[0] *= f; mx.fling[1] *= f;
+    if (Math.hypot(mx.fling[0], mx.fling[1]) < 0.05) mx.fling = null; else mx.movedAt = now;
+  } else if (!paused) turnMx(dt * 0.07, 0);
   mx.R += (mx.Rt - mx.R) * Math.min(1, dt * 5);
   const R = (Math.min(W, H) / 2 - MX_MARGIN) * mx.R;
   for (const n of mx.nodes) { const k = Math.min(1, dt * 6); n.cur = norm3([n.cur[0] + (n.v[0] - n.cur[0]) * k, n.cur[1] + (n.v[1] - n.cur[1]) * k, n.cur[2] + (n.v[2] - n.cur[2]) * k]); n.curAng += (n.ang - n.curAng) * k; }
@@ -1392,18 +1419,34 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (mx.open && e.key === 'Escape' && !$('#modal').open) closeMatrix(); });
 // turn the sphere by dragging; hovering a bag holds it still so it's easy to click
+// Dragging works from anywhere on the sphere, bags included. A bag (or category label) only opens on a quick tap:
+// press and let go within 400 ms without moving more than 6 px. A drag or a long press never opens it.
+const MX_TAP_MS = 400, MX_TAP_PX = 6;
 document.addEventListener('pointerdown', (e) => {
-  if (!mx.open || !e.target.closest('#mx-space') || e.target.closest('.mb, .mx-cat')) return;
-  mx.drag = { x: e.clientX, y: e.clientY, lam: mx.rot.lam, phi: mx.rot.phi };
+  if (!mx.open || !e.target.closest('#mx-space') || e.button > 0) return;
+  const now = performance.now();
+  mx.drag = { x: e.clientX, y: e.clientY, t: now, v: [0, 0], x0: e.clientX, y0: e.clientY, t0: now, moved: 0 }; mx.fling = null; mx.noTap = false;
 });
 document.addEventListener('pointermove', (e) => {
-  if (mx.drag) { mx.rot.lam = mx.drag.lam + (e.clientX - mx.drag.x) * 0.006; mx.rot.phi = Math.max(-1.2, Math.min(1.2, mx.drag.phi + (e.clientY - mx.drag.y) * 0.006)); }
+  if (mx.drag) {
+    const now = performance.now(), dx = e.clientX - mx.drag.x, dy = e.clientY - mx.drag.y, dt = Math.max(1, now - mx.drag.t) / 1000;
+    mx.drag.moved = Math.max(mx.drag.moved, Math.hypot(e.clientX - mx.drag.x0, e.clientY - mx.drag.y0));
+    if (mx.drag.moved <= MX_TAP_PX) return; // not a drag yet: leave the ball still so a tap lands on the bag
+    turnMx(dx * 0.006, dy * 0.006);
+    mx.drag.v = [mx.drag.v[0] * 0.6 + (dx * 0.006 / dt) * 0.4, mx.drag.v[1] * 0.6 + (dy * 0.006 / dt) * 0.4]; // recent speed, for the fling
+    mx.drag.x = e.clientX; mx.drag.y = e.clientY; mx.drag.t = now; mx.movedAt = now;
+  }
   if (mx.open) mx.hover = !!(e.target.closest && e.target.closest('#mx-space .mb:not(.back), #mx-space .mx-cat:not(.back)'));
 });
-document.addEventListener('pointerup', () => { if (mx.drag) mx.movedAt = performance.now(); mx.drag = null; });
+document.addEventListener('pointerup', () => {
+  if (mx.drag) { mx.noTap = mx.drag.moved > MX_TAP_PX || performance.now() - mx.drag.t0 > MX_TAP_MS; mx.movedAt = performance.now(); const v = mx.drag.v, sp = Math.hypot(v[0], v[1]); if (performance.now() - mx.drag.t < 120 && sp > 0.4) { const k = Math.min(1, 6 / sp); if (mx.drag.moved > MX_TAP_PX) { mx.fling = [v[0] * k, v[1] * k]; startSpin(); } } }
+  mx.drag = null;
+});
+document.addEventListener('click', (e) => { if (mx.noTap && e.target.closest && e.target.closest('#mx-space')) { mx.noTap = false; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('pointercancel', () => { if (mx.drag) mx.noTap = true; mx.drag = null; });
 document.addEventListener('wheel', (e) => {
   if (!mx.open || !e.target.closest('#mx-space')) return;
-  e.preventDefault(); mx.rot.lam -= e.deltaX * 0.004; mx.rot.phi = Math.max(-1.2, Math.min(1.2, mx.rot.phi + e.deltaY * 0.003)); mx.movedAt = performance.now();
+  e.preventDefault(); turnMx(-e.deltaX * 0.004, e.deltaY * 0.003); mx.movedAt = performance.now(); startSpin();
 }, { passive: false });
 window.addEventListener('resize', () => { if (mx.open) renderMatrix(); });
 
@@ -2415,6 +2458,6 @@ async function boot() {
       .then((m) => { mapApi = m; setTheme(state.theme); })
       .catch((e) => toast(e.message + '. ' + t('Staying on the globe.')));
   }
-  window.__schlep = { state, world, globe, select, setLanguage }; // handy in the console
+  window.__schlep = { state, world, globe, select, setLanguage, mx }; // handy in the console
 }
 boot();
