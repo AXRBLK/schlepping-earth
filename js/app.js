@@ -1077,7 +1077,20 @@ function layoutMatrix(list) {
     const c = Math.cos(th), sn = Math.sin(th), ca = Math.cos(a), sa = Math.sin(a);
     return norm3([0, 1, 2].map((k) => c * f[k] + sn * (ca * r[k] + sa * u[k])));
   };
-  const centre = new Map(cats.map((c, i) => [c, mx.cats.size ? ring(cats.length, i) : cats.length === 1 ? [0, 0, 1] : fib(cats.length, i)]));
+  // Several picked: each gets an even slice of the whole ball (slices meet at the front-to-back axis), its bags spread
+  // across its slice out to the walls, and its label floats inside the ball, evenly spaced around the centre.
+  const spread = mx.cats.size > 0 && cats.length > 1;
+  mx.spread = spread;
+  const slice = (n, i) => { const { r, u } = facing(), a = (2 * Math.PI * i) / n + (n === 2 ? 0 : Math.PI / 2); return norm3([0, 1, 2].map((k) => Math.cos(a) * r[k] + Math.sin(a) * u[k])); };
+  const centre = new Map(cats.map((c, i) => [c, spread ? slice(cats.length, i) : mx.cats.size ? ring(cats.length, i) : cats.length === 1 ? [0, 0, 1] : fib(cats.length, i)]));
+  // targets for the spread: evenly spaced points over the ball, each handed to the nearest slice, then shared out
+  const target = new Map();
+  if (spread) {
+    const N = Math.max(60, list.length * 8), pts = Array.from({ length: N }, (_, i) => fib(N, i)), byCat = new Map(cats.map((c) => [c, []]));
+    for (const q of pts) { let best = cats[0], bd = -2; for (const c of cats) { const v = centre.get(c), d = v[0] * q[0] + v[1] * q[1] + v[2] * q[2]; if (d > bd) { bd = d; best = c; } } byCat.get(best).push(q); }
+    for (const c of cats) { const mine = groups.get(c), pool = byCat.get(c).filter((q) => { const v = centre.get(c); return v[0] * q[0] + v[1] * q[1] + v[2] * q[2] > 0.12; }); // keep off the borders
+      mine.forEach((x, k) => target.set(x.m.id, pool[Math.floor(((k + 0.5) * pool.length) / mine.length)] || centre.get(c))); }
+  }
   // bag sizes as angles on the sphere: together they cover about half of its surface
   const sz = list.map((x) => 1 + 1.6 * Math.sqrt(val(x) / max)), unit = Math.sqrt((0.42 * 4) / sum(sz, (q) => q * q));
   // Keep clear space between categories: estimate each category's cluster radius from its bags (as they pack,
@@ -1087,7 +1100,7 @@ function layoutMatrix(list) {
   list.forEach((x, i) => { const c = x.m.category || 'other', r = 1.22 * sz[i] * unit; rho.set(c, rho.get(c) + r * r); });
   for (const c of cats) rho.set(c, Math.sqrt(rho.get(c) / 0.8));
   let shrink = 1;
-  for (let i = 0; i < cats.length; i++) for (let j = i + 1; j < cats.length; j++) {
+  if (!spread) for (let i = 0; i < cats.length; i++) for (let j = i + 1; j < cats.length; j++) {
     const p = centre.get(cats[i]), q = centre.get(cats[j]), sep = Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])));
     shrink = Math.min(shrink, Math.max(0.15, (sep - MX_GAP) / (rho.get(cats[i]) + rho.get(cats[j]))));
   }
@@ -1096,7 +1109,7 @@ function layoutMatrix(list) {
     const c = centre.get(x.m.category || 'other'), k = groups.get(x.m.category || 'other').indexOf(x), a = k * 2.39996, d = 0.12 * shrink * Math.sqrt(k + 0.5);
     // start near the category centre, nudged out on a spiral
     const t1 = norm3(Math.abs(c[1]) < 0.9 ? [-c[2], 0, c[0]] : [1, 0, 0]), t2 = [c[1] * t1[2] - c[2] * t1[1], c[2] * t1[0] - c[0] * t1[2], c[0] * t1[1] - c[1] * t1[0]];
-    const v = norm3([c[0] + d * (Math.cos(a) * t1[0] + Math.sin(a) * t2[0]), c[1] + d * (Math.cos(a) * t1[1] + Math.sin(a) * t2[1]), c[2] + d * (Math.cos(a) * t1[2] + Math.sin(a) * t2[2])]);
+    const v = spread ? target.get(x.m.id).slice() : norm3([c[0] + d * (Math.cos(a) * t1[0] + Math.sin(a) * t2[0]), c[1] + d * (Math.cos(a) * t1[1] + Math.sin(a) * t2[1]), c[2] + d * (Math.cos(a) * t1[2] + Math.sin(a) * t2[2])]);
     return { d: x, cat: x.m.category || 'other', ang: sz[i] * unit * shrink, v };
   });
   // relax: bags push apart (by their angular size), and are pulled back toward their category's centre
@@ -1107,7 +1120,7 @@ function layoutMatrix(list) {
       if (d < min) { const push = (min - d) / d * 0.5; f[i][0] += dx * push; f[i][1] += dy * push; f[i][2] += dz * push; f[j][0] -= dx * push; f[j][1] -= dy * push; f[j][2] -= dz * push; }
     }
     const pull = 0.05 * (1 - it / 260); // a firmer pull home keeps each category a tight cluster
-    ns.forEach((n, i) => { const c = centre.get(n.cat); n.v = norm3([n.v[0] + f[i][0] + (c[0] - n.v[0]) * pull, n.v[1] + f[i][1] + (c[1] - n.v[1]) * pull, n.v[2] + f[i][2] + (c[2] - n.v[2]) * pull]); });
+    ns.forEach((n, i) => { const c = spread ? target.get(n.d.m.id) : centre.get(n.cat); n.v = norm3([n.v[0] + f[i][0] + (c[0] - n.v[0]) * pull, n.v[1] + f[i][1] + (c[1] - n.v[1]) * pull, n.v[2] + f[i][2] + (c[2] - n.v[2]) * pull]); });
   }
   // DOM: reuse elements so filtered bags glide on the sphere; new ones fade in, removed ones fade out
   const keep = new Set(ns.map((n) => n.d.m.id));
@@ -1197,7 +1210,7 @@ function spinFrame(now) {
   for (let m = 0; m < 6; m++) { const a = (m * Math.PI) / 6; line(Array.from({ length: 61 }, (_, i) => { const b = (i / 60) * Math.PI * 2; return [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]; })); }
   for (const lat of [-0.5, 0, 0.5]) { const r = Math.cos(lat), y = Math.sin(lat); line(Array.from({ length: 61 }, (_, i) => { const b = (i / 60) * Math.PI * 2; return [Math.cos(b) * r, y, Math.sin(b) * r]; })); }
   const P = (v) => { const r = rot3(v); return { X: cx + r[0] * R, Y: cy - r[1] * R, z: r[2] }; };
-  const hubP = new Map(mx.hubs.map((h) => { const mine = mx.nodes.filter((n) => n.cat === h.cat); h.v = norm3([sum(mine, (n) => n.cur[0]), sum(mine, (n) => n.cur[1]), sum(mine, (n) => n.cur[2])]); return [h.cat, P(h.v)]; }));
+  const hubP = new Map(mx.hubs.map((h) => { const mine = mx.nodes.filter((n) => n.cat === h.cat); h.v = norm3([sum(mine, (n) => n.cur[0]), sum(mine, (n) => n.cur[1]), sum(mine, (n) => n.cur[2])]); if (mx.spread) h.v = h.v.map((q) => q * 0.5); return [h.cat, P(h.v)]; }));
   g.setLineDash([3, 4]); g.strokeStyle = css.getPropertyValue('--dim').trim();
   for (const [a, b] of mx.bridges || []) { const p = hubP.get(a.cat), q = hubP.get(b.cat); if (p.z < 0 && q.z < 0) continue; g.globalAlpha = 0.18; g.beginPath(); g.moveTo(p.X, p.Y); g.lineTo(q.X, q.Y); g.stroke(); }
   g.setLineDash([]);
@@ -1207,7 +1220,7 @@ function spinFrame(now) {
     g.globalAlpha = p.z > 0 ? 0.42 : 0.08; g.strokeStyle = colorOf.get(n.cat); g.beginPath(); g.moveTo(h.X, h.Y); g.lineTo(p.X, p.Y); g.stroke();
   }
   for (const h of mx.hubs) { const p = hubP.get(h.cat); g.globalAlpha = p.z > 0 ? 1 : 0.15; g.fillStyle = colorOf.get(h.cat); g.beginPath(); g.arc(p.X, p.Y, 5, 0, Math.PI * 2); g.fill();
-    h.el.style.transform = `translate(${p.X}px, ${p.Y}px) translate(-50%, calc(-100% - 10px))`; h.el.classList.toggle('back', p.z < 0.05); }
+    h.el.style.transform = `translate(${p.X}px, ${p.Y}px) translate(-50%, calc(-100% - 10px))`; h.el.classList.toggle('back', !mx.spread && p.z < 0.05); }
   g.globalAlpha = 1;
   // bags: front ones full size and clickable, back ones small and faint
   for (const n of mx.nodes) {
