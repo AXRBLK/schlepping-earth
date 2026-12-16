@@ -1291,24 +1291,36 @@ function openStudioForm(modelId, color) {
 // A photo picker that also takes a copied image: a "Paste image" button (phones have no Cmd+V), plus Cmd/Ctrl+V anywhere in the form.
 // The pasted image is handed to the file input, so each form keeps reading form.photo.files as before.
 function pastePhoto(form, input) {
-  const give = (file) => { try { const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files; } catch (_) { return; } input.dispatchEvent(new Event('change', { bubbles: true })); };
-  form.addEventListener('paste', (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); give(f); } });
-  if (!(navigator.clipboard && navigator.clipboard.read && window.DataTransfer)) return; // Cmd/Ctrl+V still works where the button can't
+  const give = (file) => { try { const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files; } catch (_) { return false; } input.dispatchEvent(new Event('change', { bubbles: true })); return true; };
+  const fromPaste = (cd) => { if (!cd) return null; const f = [...(cd.files || [])].find((x) => /^image\//.test(x.type)); if (f) return f; const it = [...(cd.items || [])].find((x) => x.kind === 'file' && /^image\//.test(x.type)); return it ? it.getAsFile() : null; };
   const row = document.createElement('div'); row.className = 'paste-row';
-  row.innerHTML = `<button type="button" class="small paste-btn">${esc(t('Paste image'))}</button><span class="note paste-msg" role="status"></span>`;
+  // Two ways in: the button reads the clipboard directly (Safari, Android Chrome, desktop); where the browser won't allow
+  // that (Chrome and Firefox on iPhone, which can't ask), a box you press and hold, then Paste from the phone's own menu.
+  const canRead = !!(navigator.clipboard && navigator.clipboard.read && window.DataTransfer);
+  row.innerHTML = `${canRead ? `<button type="button" class="small paste-btn">${esc(t('Paste image'))}</button>` : ''}
+    <div class="paste-zone" contenteditable="true" role="textbox" aria-label="${esc(t('Paste a copied image here'))}" ${canRead ? 'hidden' : ''} data-ph="${esc(t('Press and hold here, then tap Paste'))}"></div>
+    <span class="note paste-msg" role="status"></span>`;
   input.closest('label').after(row);
-  const msg = $('.paste-msg', row);
+  const msg = $('.paste-msg', row), zone = $('.paste-zone', row);
+  const showZone = (text) => { zone.hidden = false; msg.textContent = text || ''; zone.focus(); };
+  form.addEventListener('paste', (e) => {
+    const f = fromPaste(e.clipboardData);
+    if (f) { e.preventDefault(); if (give(f)) { msg.textContent = ''; zone.textContent = ''; if (canRead) zone.hidden = true; } return; }
+    if (e.target === zone) { e.preventDefault(); msg.textContent = t('That wasn’t an image. Copy a photo first: press and hold it, then Copy.'); }
+  });
+  zone.addEventListener('input', () => { zone.textContent = ''; }); // never keep anything typed or dropped in as text
+  if (!canRead) return;
   $('.paste-btn', row).addEventListener('click', async () => {
     msg.textContent = '';
     try {
-      // Must run straight from the tap: iPhones then show their own "Paste" bubble to confirm.
+      // Must run straight from the tap: Safari then shows its own "Paste" bubble to confirm.
       for (const item of await navigator.clipboard.read()) {
         const type = item.types.find((x) => /^image\//.test(x));
         if (type) { const blob = await item.getType(type); give(new File([blob], `pasted.${(type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type })); return; }
       }
       msg.textContent = t('There’s no image on your clipboard. Copy a photo first: press and hold it, then Copy.');
     } catch (e) {
-      msg.textContent = e && e.name === 'NotAllowedError' ? t('Your browser didn’t allow the paste. Tap Paste image again and choose Paste or Allow.') : t('Couldn’t read the clipboard here. Save the photo and choose it with Photo instead.');
+      showZone(t('This browser won’t hand over the clipboard from a button. Press and hold the box below, then tap Paste.'));
     }
   });
 }

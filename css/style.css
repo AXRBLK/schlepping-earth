@@ -1031,3 +1031,8 @@ html.matrix-open [data-act="toggle-feed"] { display: none !important; }
   #top .search { order: 3; flex: 1 1 auto; min-width: 0; }
   #top #view-toggle { order: 4; margin-left: auto; margin-right: 0 !important; }
 }
+
+.paste-zone { flex: 1 1 100%; min-height: 48px; padding: 12px; border: 1px dashed var(--line); color: var(--dim); font: 13px var(--mono); -webkit-user-select: text; user-select: text; outline: none; cursor: text; }
+.paste-zone:focus { border-color: var(--neon); }
+.paste-zone:empty::before { content: attr(data-ph); color: var(--dim); pointer-events: none; }
+.paste-zone[hidden] { display: none; }
