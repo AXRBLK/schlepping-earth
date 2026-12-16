@@ -2372,7 +2372,7 @@ async function boot() {
   });
   index(); renderTop();
   if (!LOCAL) { try { const tok = sessionStorage.getItem('schlep.t') || localStorage.getItem('schlep.s'); if (tok) setToken(tok); } catch (e) { /* ignore */ } }
-  const stopLoading = showLoading();
+  const stopLoading = showLoading(); globe.setLoading(true);
   try { await call('world'); }
   catch (e) {
     let ok = false;
@@ -2380,7 +2380,7 @@ async function boot() {
     // Backend unreachable: default to the built-in demo world instead of an empty globe.
     if (!ok) { fallbackToDemo(); await call('world'); toast(t('Couldn’t reach Schlepping.Earth, so you’re seeing the demo world.')); }
   }
-  stopLoading();
+  stopLoading(); globe.setLoading(false);
   state.signedIn = !!world.signedIn;
   adoptProfileLang();
   render();

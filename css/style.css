@@ -1017,3 +1017,7 @@ html.matrix-open [data-act="toggle-feed"] { display: none !important; }
 .paste-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 8px; }
 .paste-row .paste-btn { min-height: 40px; }
 .paste-row .paste-msg:empty { display: none; }
+
+/* Loading ripple around the globe's edge: soft grey in both modes */
+:root { --ripple: rgba(170, 176, 180, .7); }
+[data-theme="paper"] { --ripple: rgba(110, 112, 116, .6); }

@@ -28,13 +28,14 @@ export function createGlobe(canvas, opts = {}) {
 
   let W = 0, H = 0, CX = 0, CY = 0, refK = 200, dpr = 1, baseK = 200, k = 200, rot = [20, -18];
   let land = null, points = [], arcs = [], hoverId = null, theme = {};
+  let loadOn = false, loadT0 = 0, loadOff = 0, lastRipple = 0;
   let dirty = true, lastInput = 0, lastSpin = 0, idleFrom = 0, anim = null, arcT0 = performance.now(), running = true;
   const maxZoom = () => (opts.maxZoom ? opts.maxZoom() : 7.5);
 
   const colorOf = (p) => (p.kind === 'home' ? theme.home : p.kind === 'pin' ? theme.pin : p.kind === 'outpost' ? theme.outpost : p.kind === 'bag' ? theme.bag : theme.route);
   function readTheme() {
     const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
-    theme = { wire: v('--wire'), wireFine: v('--wire-fine'), land: v('--land'), sphere: v('--sphere'), rim: v('--rim'), neon: v('--neon'), home: v('--c-schleper') || v('--neon'), route: v('--c-schlep') || v('--neon'), pin: v('--c-pin') || v('--neon'), outpost: v('--c-outpost') || v('--neon'), bag: v('--neon'), rings: [1, 2, 3, 4, 5, 6].map((i) => v('--ring-' + i)), glow: Number.isFinite(parseFloat(v('--glow'))) ? parseFloat(v('--glow')) : 1, ink: v('--ink'), dim: v('--dim'), bg: v('--bg'), font: v('--mono') };
+    theme = { wire: v('--wire'), wireFine: v('--wire-fine'), land: v('--land'), sphere: v('--sphere'), rim: v('--rim'), ripple: v('--ripple') || 'rgba(160,160,165,.5)', neon: v('--neon'), home: v('--c-schleper') || v('--neon'), route: v('--c-schlep') || v('--neon'), pin: v('--c-pin') || v('--neon'), outpost: v('--c-outpost') || v('--neon'), bag: v('--neon'), rings: [1, 2, 3, 4, 5, 6].map((i) => v('--ring-' + i)), glow: Number.isFinite(parseFloat(v('--glow'))) ? parseFloat(v('--glow')) : 1, ink: v('--ink'), dim: v('--dim'), bg: v('--bg'), font: v('--mono') };
     dirty = true;
   }
   function resize() {
@@ -73,6 +74,7 @@ export function createGlobe(canvas, opts = {}) {
     ctx.beginPath(); path(graticule); ctx.strokeStyle = theme.wire; ctx.lineWidth = 0.7; ctx.stroke();
     if (land) { ctx.beginPath(); path(land); ctx.strokeStyle = theme.land; ctx.lineWidth = 0.9; ctx.stroke(); }
     ctx.beginPath(); path({ type: 'Sphere' }); ctx.strokeStyle = theme.rim; ctx.lineWidth = 1.4; ctx.stroke();
+    ripples(now);
 
     // arcs: faint for the whole world, glowing and drawn-in for the focused schleper
     const t = reduceMotion ? 1 : Math.min(1, (now - arcT0) / 1100);
@@ -130,6 +132,22 @@ export function createGlobe(canvas, opts = {}) {
     }
   }
   const easeOut = (x) => 1 - (1 - x) ** 3;
+  // While the world's data loads: soft grey copies of the outline drift out from the edge and fade, one every 1.4 s.
+  // When loading ends the last ones finish fading over about a second instead of vanishing.
+  const RIPPLE_MS = 4200, RIPPLES = 3, FADE_MS = 1100;
+  function ripples(now) {
+    if (reduceMotion || (!loadOn && !loadOff)) return;
+    const fade = loadOn ? Math.min(1, (now - loadT0) / 600) : Math.max(0, 1 - (now - loadOff) / FADE_MS);
+    if (!loadOn && fade <= 0) { loadOff = 0; return; }
+    ctx.save(); ctx.strokeStyle = theme.ripple;
+    for (let i = 0; i < RIPPLES; i++) {
+      const u = (((now - loadT0) / RIPPLE_MS) + i / RIPPLES) % 1, e = easeOut(u);
+      ctx.globalAlpha = fade * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u) * 1.2; // eases in, then thins out as it spreads
+      if (ctx.globalAlpha < 0.01) continue;
+      ctx.beginPath(); ctx.arc(CX, CY, k * (1 + 0.34 * e), 0, Math.PI * 2); ctx.lineWidth = 1.3 - 0.7 * e; ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   function frame(now) {
     if (!running) return;
@@ -145,6 +163,7 @@ export function createGlobe(canvas, opts = {}) {
       const idle = now - Math.max(lastInput, idleFrom);
       if (idle < 120000 && document.hasFocus() && now - lastSpin >= 48) { rot[0] += 0.0021 * Math.min(100, now - (lastSpin || now - 48)); lastSpin = now; dirty = true; }
     }
+    if ((loadOn || loadOff) && !reduceMotion && now - lastRipple >= 40) { lastRipple = now; dirty = true; } // ~25 fps is plenty for a slow pulse
     if (dirty) { dirty = false; draw(now); }
     requestAnimationFrame(frame);
   }
@@ -225,6 +244,9 @@ export function createGlobe(canvas, opts = {}) {
       projection.translate([CX, CY]).scale(k).rotate([rot[0], rot[1], 0]);
       const xy = projection(lngLat); return !!xy && xy[0] >= 0 && xy[1] >= 0 && xy[0] <= W && xy[1] <= H;
     },
+    // Loading ripple around the edge: on while the world's data is on its way.
+    setLoading(on) { const now = performance.now(); if (on && !loadOn) { loadOn = true; loadT0 = now; loadOff = 0; } else if (!on && loadOn) { loadOn = false; loadOff = now; } dirty = true; },
+    get loading() { return loadOn; },
     get baseScale() { return baseK; },
     get refScale() { return refK; },
     get scale() { return k; },
