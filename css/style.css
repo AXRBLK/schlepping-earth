@@ -1095,3 +1095,12 @@ dialog[data-saving] > .pixel-save > * { margin: 0; }
 dialog, #modal:has(.bagprof) { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow: auto; overscroll-behavior: contain; }
 @media (min-height: 700px) { dialog, #modal:has(.bagprof) { max-height: min(90vh, calc(100dvh - 48px)); } }
 #modal { inset: 0; margin: auto; }
+/* Dragging the matrix fast must not select the bags (that was the purple boxes behind them) or drag their pictures */
+#mx-space, #mx-space * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#mx-space img { -webkit-user-drag: none; user-drag: none; pointer-events: none; }
+#mx-space ::selection { background: transparent; }
+/* The bag you're pointing at (and its name) sits above every other bag, so neighbours can't cover its label */
+#mx-space .mb:hover, #mx-space .mb:focus-visible, #mx-space .mb.picked { z-index: 100000 !important; }
+.mb-name { z-index: 2; }
+/* A picked chip keeps its light text while the pointer is on it (hover used to turn it purple on purple) */
+.chip.active:hover, .chip.active:focus-visible { color: var(--neon-ink) !important; background: var(--neon) !important; border-color: var(--neon) !important; }

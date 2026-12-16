@@ -1068,7 +1068,16 @@ function layoutMatrix(list) {
   const groups = new Map();
   for (const x of list) { const c = x.m.category || 'other'; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(x); }
   const cats = [...groups.keys()].sort((a, b) => groups.get(b).length - groups.get(a).length);
-  const centre = new Map(cats.map((c, i) => [c, cats.length === 1 ? [0, 0, 1] : fib(cats.length, i)]));
+  // Filtering by category: the picked categories face you. One sits dead centre; several are spaced evenly on a ring
+  // around the centre of the face you're looking at (in the ball's current orientation), and the slow spin waits.
+  const facing = () => { const M = mxM(); return { f: [M[6], M[7], M[8]], r: [M[0], M[1], M[2]], u: [M[3], M[4], M[5]] }; };
+  const ring = (n, i) => {
+    const { f, r, u } = facing(); if (n === 1) return f;
+    const th = n === 2 ? 0.55 : n <= 4 ? 0.7 : Math.min(1.25, 0.7 + 0.08 * (n - 4)), a = (2 * Math.PI * i) / n + (n === 2 ? 0 : Math.PI / 2);
+    const c = Math.cos(th), sn = Math.sin(th), ca = Math.cos(a), sa = Math.sin(a);
+    return norm3([0, 1, 2].map((k) => c * f[k] + sn * (ca * r[k] + sa * u[k])));
+  };
+  const centre = new Map(cats.map((c, i) => [c, mx.cats.size ? ring(cats.length, i) : cats.length === 1 ? [0, 0, 1] : fib(cats.length, i)]));
   // bag sizes as angles on the sphere: together they cover about half of its surface
   const sz = list.map((x) => 1 + 1.6 * Math.sqrt(val(x) / max)), unit = Math.sqrt((0.42 * 4) / sum(sz, (q) => q * q));
   // Keep clear space between categories: estimate each category's cluster radius from its bags (as they pack,
@@ -1171,7 +1180,7 @@ function spinFrame(now) {
   if (mx.fling && !mx.drag) { // a flicked ball keeps rolling for a moment, then the slow spin takes over again
     turnMx(mx.fling[0] * dt, mx.fling[1] * dt); const f = Math.pow(0.04, dt); mx.fling[0] *= f; mx.fling[1] *= f;
     if (Math.hypot(mx.fling[0], mx.fling[1]) < 0.05) mx.fling = null; else mx.movedAt = now;
-  } else if (!paused) turnMx(dt * 0.07, 0);
+  } else if (!paused && !mx.cats.size) turnMx(dt * 0.07, 0); // picked categories stay facing you
   mx.R += (mx.Rt - mx.R) * Math.min(1, dt * 5);
   const R = (Math.min(W, H) / 2 - MX_MARGIN) * mx.R;
   for (const n of mx.nodes) { const k = Math.min(1, dt * 6); n.cur = norm3([n.cur[0] + (n.v[0] - n.cur[0]) * k, n.cur[1] + (n.v[1] - n.cur[1]) * k, n.cur[2] + (n.v[2] - n.cur[2]) * k]); n.curAng += (n.ang - n.curAng) * k; }
@@ -1439,6 +1448,7 @@ document.addEventListener('pointerdown', (e) => {
   if (!mx.open || !e.target.closest('#mx-space') || e.button > 0) return;
   const now = performance.now();
   mx.drag = { x: e.clientX, y: e.clientY, t: now, v: [0, 0], x0: e.clientX, y0: e.clientY, t0: now, moved: 0 }; mx.fling = null; mx.noTap = false;
+  try { const sel = window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } catch (_) { /* nothing selected */ }
 });
 document.addEventListener('pointermove', (e) => {
   if (mx.drag) {
@@ -1457,6 +1467,8 @@ document.addEventListener('pointerup', () => {
 });
 document.addEventListener('click', (e) => { if (mx.noTap && e.target.closest && e.target.closest('#mx-space')) { mx.noTap = false; e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('pointercancel', () => { if (mx.drag) mx.noTap = true; mx.drag = null; });
+document.addEventListener('selectstart', (e) => { if (mx.open && e.target.closest && e.target.closest('#mx-space')) e.preventDefault(); }); // belt and braces for browsers that ignore user-select
+document.addEventListener('dragstart', (e) => { if (mx.open && e.target.closest && e.target.closest('#mx-space')) e.preventDefault(); });
 document.addEventListener('wheel', (e) => {
   if (!mx.open || !e.target.closest('#mx-space')) return;
   e.preventDefault(); turnMx(-e.deltaX * 0.004, e.deltaY * 0.003); mx.movedAt = performance.now(); startSpin();
