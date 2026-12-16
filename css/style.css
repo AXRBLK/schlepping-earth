@@ -1012,3 +1012,8 @@ html.matrix-open [data-act="toggle-feed"] { display: none !important; }
 }
 @media (max-width: 600px) { html.menu-open #top { z-index: 80; } }
 @media (max-width: 600px) { #top #actions button.ghost { gap: 10px; } #top #actions button.ghost[aria-label]::after { content: attr(aria-label); font: inherit; } }
+
+/* Paste a copied photo (phones have no Cmd+V) */
+.paste-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 8px; }
+.paste-row .paste-btn { min-height: 40px; }
+.paste-row .paste-msg:empty { display: none; }

@@ -1283,10 +1283,34 @@ function openStudioForm(modelId, color) {
     busy = false;
   };
   form.photo.addEventListener('change', () => take(form.photo.files[0]));
-  // Paste a copied image (Cmd/Ctrl+V) anywhere in the form, or drop a file on it.
-  form.addEventListener('paste', (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); take(f); } });
+  // Paste a copied image (button or Cmd/Ctrl+V), or drop a file on the form.
+  pastePhoto(form, form.photo);
   form.addEventListener('dragover', (e) => e.preventDefault());
   form.addEventListener('drop', (e) => { const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); take(f); } });
+}
+// A photo picker that also takes a copied image: a "Paste image" button (phones have no Cmd+V), plus Cmd/Ctrl+V anywhere in the form.
+// The pasted image is handed to the file input, so each form keeps reading form.photo.files as before.
+function pastePhoto(form, input) {
+  const give = (file) => { try { const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files; } catch (_) { return; } input.dispatchEvent(new Event('change', { bubbles: true })); };
+  form.addEventListener('paste', (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); give(f); } });
+  if (!(navigator.clipboard && navigator.clipboard.read && window.DataTransfer)) return; // Cmd/Ctrl+V still works where the button can't
+  const row = document.createElement('div'); row.className = 'paste-row';
+  row.innerHTML = `<button type="button" class="small paste-btn">${esc(t('Paste image'))}</button><span class="note paste-msg" role="status"></span>`;
+  input.closest('label').after(row);
+  const msg = $('.paste-msg', row);
+  $('.paste-btn', row).addEventListener('click', async () => {
+    msg.textContent = '';
+    try {
+      // Must run straight from the tap: iPhones then show their own "Paste" bubble to confirm.
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((x) => /^image\//.test(x));
+        if (type) { const blob = await item.getType(type); give(new File([blob], `pasted.${(type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type })); return; }
+      }
+      msg.textContent = t('There’s no image on your clipboard. Copy a photo first: press and hold it, then Copy.');
+    } catch (e) {
+      msg.textContent = e && e.name === 'NotAllowedError' ? t('Your browser didn’t allow the paste. Tap Paste image again and choose Paste or Allow.') : t('Couldn’t read the clipboard here. Save the photo and choose it with Photo instead.');
+    }
+  });
 }
 // The bag profile grows out of the bag you clicked, and shrinks back into it when it closes.
 const bagEl = () => mx.pick && $(`#mx-space .mb[data-k="${CSS.escape(mx.pick)}"] .mbi`);
@@ -1740,7 +1764,7 @@ function openBagForm() {
     <label>${esc(t('Places it’s been'))}<div id="places-field"></div></label>
     <label>${esc(t('Photo'))}<input name="photo" type="file" accept="image/*"></label>
     <div id="photo-chooser" class="photo-chooser" hidden></div>
-    <div class="preview"><span class="note" id="photo-status">${esc(t('No photo yet. A plain backdrop gives the cleanest cutout.'))}</span></div>
+    <div class="preview"><span class="note" id="photo-status">${esc(t('No photo yet. Choose one, or copy one and paste it. A plain backdrop gives the cleanest cutout.'))}</span></div>
     ${visibilityField(false, 'bag')}`,
   async (f) => {
     if (!f.brand.value.trim() || !f.model.value.trim()) return t('Brand and model are required');
@@ -1810,6 +1834,7 @@ function openBagForm() {
   };
   form.photo.addEventListener('change', () => { if (form.photo.files[0]) chooser.reset(); });
   form.photo.addEventListener('change', prep);
+  pastePhoto(form, form.photo);
 }
 
 // After a save: the finished bag shrinks in a straight line onto your home on the globe.
