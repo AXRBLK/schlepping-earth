@@ -1146,3 +1146,6 @@ dialog, #modal:has(.bagprof) { max-height: calc(100vh - 48px); max-height: calc(
 .ed-zip summary .dim { font-weight: 400; margin-left: 6px; }
 .ed-zip[open] summary { margin-bottom: 8px; }
 .bp-zip { margin-top: 4px; }
+/* Form close (✕) matches the other close buttons: 40px, red */
+.form-x { width: 40px !important; height: 40px !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; border-radius: 50% !important; background: var(--danger) !important; border: 0 !important; color: #fff !important; font-size: 18px !important; line-height: 1; box-shadow: 0 2px 8px rgba(0, 0, 0, .25) !important; }
+.form-x:hover { filter: brightness(1.1); }
