@@ -319,7 +319,7 @@ function demoCall(action, p) {
       if (!brand) { brand = { id: uid('br'), name: bn, created_by: demoMe, created_at: today() }; db.brands.push(brand); }
       const clash = db.models.find((m) => m.id !== model.id && sameModel(m, brand.id, mn, dm.capacity_l || capIn(mn)));
       if (clash) return { ok: false, error: `That bag is already in the catalog as ${brand.name} ${clash.name}${clash.capacity_l ? ` (${clash.capacity_l}L)` : ''}.`, exists: clash.id };
-      Object.assign(model, { brand_id: brand.id, name: mn, category: str(p.category, 30) || model.category, style_tags: cleanTags(p.style_tags), material: dm.material, capacity_l: dm.capacity_l || capIn(mn), new_usd: nu >= 1 && nu <= 100000 ? nu : '', updated_by: demoMe, updated_at: today() });
+      Object.assign(model, { brand_id: brand.id, name: mn, category: str(p.category, 30) || model.category, style_tags: cleanTags(p.style_tags), material: dm.material, capacity_l: dm.capacity_l || capIn(mn), new_usd: nu >= 1 && nu <= 100000 ? nu : '', updated_by: demoMe, updated_at: today(), zipper_brand: str(p.zipper_brand, 40), zipper_material: ['coil', 'metal', 'molded', 'water_resistant'].includes(p.zipper_material) ? p.zipper_material : '', zipper_gauge: ['3', '4.5', '5', '8', '10'].includes(String(p.zipper_gauge || '').replace('#', '')) ? String(p.zipper_gauge).replace('#', '') : '' });
       break;
     }
     case 'deleteBag': db.bags = db.bags.filter((b) => !(b.id === p.id && b.schleper_id === demoMe)); db.repairs = (db.repairs || []).filter((r) => r.bag_id !== p.id); break;

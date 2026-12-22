@@ -1139,3 +1139,10 @@ dialog, #modal:has(.bagprof) { max-height: calc(100vh - 48px); max-height: calc(
 .ghost.close:hover { filter: brightness(1.1); }
 .ghost.close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .bagprof .close, .profile-head .close { top: 10px; right: 10px; }
+
+/* Edit bag: optional zipper details */
+.ed-zip { margin: 4px 0 8px; border: 1px dashed var(--line); padding: 8px 10px; }
+.ed-zip summary { cursor: pointer; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.ed-zip summary .dim { font-weight: 400; margin-left: 6px; }
+.ed-zip[open] summary { margin-bottom: 8px; }
+.bp-zip { margin-top: 4px; }

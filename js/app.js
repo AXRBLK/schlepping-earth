@@ -1298,6 +1298,7 @@ function openBagProfile(modelId, keep = false, color = '') {
       <div><div class="mono dim">${esc(br.name || '')}</div><h2 class="bagname">${esc(m.name)}</h2>
         <div class="mono dim">${esc(catName(m.category))}${mats.length ? ' · ' + mats.map((q) => esc(t(matName(q)))).join(', ') : ''}${caps.length ? ' · ' + (caps.length > 1 ? `${caps[0]}–${caps.at(-1)}L` : caps[0] + 'L') : ''}</div>
         <div class="bp-colors">${colorList.map((c) => `<button class="bp-color ${c === col ? 'on' : ''}" data-act="bp-color" data-k="${esc(c)}" aria-pressed="${c === col}" title="${esc(world.admin ? (shotFor(m.id, c) ? t('Has a studio shot') : t('No studio shot yet')) : t(c))}"><i class="sw sm" style="--sw:${COLOR_HEX[c]}"></i>${esc(t(c))}${colors[c] > 1 ? ` ×${colors[c]}` : ''}${shotFor(m.id, c) || !world.admin ? '' : '<em aria-hidden="true">+</em>'}</button>`).join('')}</div>
+        ${zipLine(m) ? `<div class="mono dim bp-zip">${esc(t('Zipper'))}: ${esc(zipLine(m))}</div>` : ''}
         ${tagsOfModel(m).length ? `<div class="chips">${tagsOfModel(m).map((g) => `<span class="chip">#${esc(g)}</span>`).join('')}</div>` : ''}</div></div>
     <div class="statline bp-stats"><div><b>${x.carriers}</b><span class="mono">${esc(t('carry it'))}</span></div><div><b>${fmtKm(x.km)}</b><span class="mono">km</span></div><div><b>${x.score.toLocaleString(langTag())}</b><span class="mono">${esc(t('score'))}</span></div><div><b>${trips.length}</b><span class="mono">${esc(t('schleps'))}</span></div><div><b>${fixes.length}</b><span class="mono">${esc(t('repairs'))}</span></div><div><b>${votes > 0 ? '+' : ''}${votes}</b><span class="mono">${esc(t('votes'))}</span></div></div>
     <div class="section"><h3><span>${esc(t('Community photos'))}</span></h3>${photos.length
@@ -2049,6 +2050,12 @@ function flashBag(bagId) {
   });
 }
 
+// Optional zipper details on the shared bag: brand, material, gauge.
+const ZIP_MAT = { coil: 'Nylon coil', metal: 'Metal', molded: 'Molded plastic (Vislon)', water_resistant: 'Water-resistant coil' };
+const ZIP_GAUGES = ['3', '4.5', '5', '8', '10'];
+const ZIP_BRANDS = ['YKK', 'Riri', 'Lampo', 'Talon', 'SBS', 'YCC', 'Opti', 'Ideal'];
+const zipLine = (m) => [m.zipper_brand, m.zipper_material && t(ZIP_MAT[m.zipper_material] || m.zipper_material), m.zipper_gauge && '#' + m.zipper_gauge].filter(Boolean).join(' · ');
+
 // Edit a bag. Two parts: the shared bag (brand, model, category, size, material, tags, price new), which anyone who
 // carries it or an admin can change for everyone (last edit wins); and this copy (colour, photo, nickname, places,
 // public or private), which only its owner or an admin can change.
@@ -2066,6 +2073,11 @@ function openEditBagForm(bagId) {
       <div id="shared-details"></div>
       <label>${esc(t('Style tags'))}<div id="tag-field"></div></label>
       <label>${esc(t('Price new (USD)'))}<input type="number" name="new_usd" min="1" max="100000" step="1" inputmode="numeric" value="${esc(m.new_usd || '')}"></label>
+      <details class="ed-zip" ${zipLine(m) ? 'open' : ''}><summary>${esc(t('Zipper'))} <span class="dim">${esc(t('optional'))}</span></summary>
+        <label>${esc(t('Zipper brand'))}<input name="zipper_brand" maxlength="40" list="dl-zip" autocomplete="off" value="${esc(m.zipper_brand || '')}" placeholder="YKK"><datalist id="dl-zip">${ZIP_BRANDS.map((z) => `<option value="${z}">`).join('')}</datalist></label>
+        <div class="two"><label>${esc(t('Zipper material'))}<select name="zipper_material"><option value="">—</option>${Object.keys(ZIP_MAT).map((k) => `<option value="${k}" ${k === m.zipper_material ? 'selected' : ''}>${esc(t(ZIP_MAT[k]))}</option>`).join('')}</select></label>
+        <label>${esc(t('Gauge'))}<select name="zipper_gauge"><option value="">—</option>${ZIP_GAUGES.map((g) => `<option value="${g}" ${g === String(m.zipper_gauge || '') ? 'selected' : ''}>#${g}</option>`).join('')}</select></label></div>
+      </details>
     </div>
     <div class="ed-sec"><h3 class="ed-h">${esc(mine ? t('Your bag') : t('{who}’s bag', { who: '@' + (owner.handle || '') }))}</h3>
       <div id="own-details"></div>
@@ -2079,8 +2091,8 @@ function openEditBagForm(bagId) {
   async (f) => {
     if (busy) return t('Still preparing the photo');
     if (canShared && !f.brand.value.trim() || canShared && !f.model.value.trim()) return t('Brand and model are required');
-    const tagsNow = tags.values.join(','), sharedNow = { brand_name: f.brand.value.trim(), model_name: f.model.value.trim(), category: f.category.value, material: shared.values.material, capacity_l: shared.values.capacity_l, style_tags: tagsNow, new_usd: +f.new_usd.value || '' };
-    const sharedWas = { brand_name: br.name || '', model_name: m.name || '', category: m.category || '', material: m.material || '', capacity_l: m.capacity_l ? +m.capacity_l : '', style_tags: tagsOfModel(m).join(','), new_usd: +m.new_usd || '' };
+    const tagsNow = tags.values.join(','), sharedNow = { brand_name: f.brand.value.trim(), model_name: f.model.value.trim(), category: f.category.value, material: shared.values.material, capacity_l: shared.values.capacity_l, style_tags: tagsNow, new_usd: +f.new_usd.value || '', zipper_brand: f.zipper_brand.value.trim(), zipper_material: f.zipper_material.value, zipper_gauge: f.zipper_gauge.value };
+    const sharedWas = { brand_name: br.name || '', model_name: m.name || '', category: m.category || '', material: m.material || '', capacity_l: m.capacity_l ? +m.capacity_l : '', style_tags: tagsOfModel(m).join(','), new_usd: +m.new_usd || '', zipper_brand: m.zipper_brand || '', zipper_material: m.zipper_material || '', zipper_gauge: String(m.zipper_gauge || '') };
     const changed = canShared && Object.keys(sharedNow).some((k) => String(sharedNow[k]).toUpperCase() !== String(sharedWas[k]).toUpperCase());
     const own = { id: bag.id, color: own_.values.color, nickname: f.nickname.value, places: JSON.stringify(places.values), private: !!f.private.value, ...(removePhoto ? { remove_photo: true } : photo ? { image_data: photo } : {}) };
     if (changed) {

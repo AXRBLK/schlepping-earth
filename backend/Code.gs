@@ -16,7 +16,7 @@ const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const COLS = {
   Schlepers: ['id', 'google_sub', 'email', 'handle', 'display_name', 'avatar_url', 'bio', 'home_city', 'home_lat', 'home_lng', 'created_at', 'lang', 'home_cc', 'scheme', 'banned'],
   Brands: ['id', 'name', 'created_by', 'created_at'],
-  Models: ['id', 'brand_id', 'name', 'category', 'style_tags', 'created_by', 'created_at', 'image_url', 'image_thumb', 'image_page', 'image_credit', 'material', 'capacity_l', 'new_usd', 'updated_by', 'updated_at'],
+  Models: ['id', 'brand_id', 'name', 'category', 'style_tags', 'created_by', 'created_at', 'image_url', 'image_thumb', 'image_page', 'image_credit', 'material', 'capacity_l', 'new_usd', 'updated_by', 'updated_at', 'zipper_brand', 'zipper_material', 'zipper_gauge'],
   Bags: ['id', 'schleper_id', 'model_id', 'nickname', 'notes', 'image_url', 'image_file_id', 'created_at', 'places', 'private', 'color', 'material', 'capacity_l', 'open_to', 'condition', 'asking_usd', 'new_usd'],
   Deals: ['id', 'bag_id', 'seller_id', 'buyer_id', 'kind', 'message', 'offer_usd', 'status', 'seller_done', 'buyer_done', 'created_at', 'updated_at', 'ship'],
   Sessions: ['id', 'token_hash', 'email', 'created_at', 'expires_at'],
@@ -345,6 +345,10 @@ function setDemoRows_(test, values) {
   return n;
 }
 
+// Optional zipper details for a bag: brand (free text), material and gauge (fixed lists).
+const ZIP_MATERIALS = ['coil', 'metal', 'molded', 'water_resistant'], ZIP_GAUGES = ['3', '4.5', '5', '8', '10'];
+function zipper_(p) { return { zipper_brand: str_(p.zipper_brand, 40), zipper_material: ZIP_MATERIALS.indexOf(String(p.zipper_material || '')) >= 0 ? String(p.zipper_material) : '', zipper_gauge: ZIP_GAUGES.indexOf(String(p.zipper_gauge || '').replace('#', '')) >= 0 ? String(p.zipper_gauge).replace('#', '') : '' }; }
+
 function bagDetails_(p) {
   const cap = Math.round(Number(p.capacity_l));
   return { color: BAG_COLORS.indexOf(p.color) >= 0 ? p.color : '', material: MATERIALS.indexOf(p.material) >= 0 ? p.material : '', capacity_l: cap >= 1 && cap <= 200 ? cap : '' };
@@ -478,7 +482,7 @@ function mergeDemo_(w) {
     if (!b) { b = { id: 'demo_br_' + slug_(r.brand), name: r.brand, created_by: 'sample', created_at: '', sample: true }; brandBy[r.brand.toLowerCase()] = b; w.brands.push(b); }
     let m = modelBy[b.id + '|' + r.model.toLowerCase()];
     const dm = bagDetails_(r);
-    if (!m) { m = { id: 'demo_md_' + slug_(r.brand + ' ' + r.model), brand_id: b.id, name: r.model, category: r.category || 'other', style_tags: tags_(r.style_tags), created_by: 'sample', created_at: '', sample: true, material: dm.material, capacity_l: dm.capacity_l, new_usd: num(r.new_usd) }; modelBy[b.id + '|' + r.model.toLowerCase()] = m; w.models.push(m); }
+    if (!m) { m = { id: 'demo_md_' + slug_(r.brand + ' ' + r.model), brand_id: b.id, name: r.model, category: r.category || 'other', style_tags: tags_(r.style_tags), created_by: 'sample', created_at: '', sample: true, material: dm.material, capacity_l: dm.capacity_l, new_usd: num(r.new_usd), zipper_brand: r.zipper_brand || '', zipper_material: r.zipper_material || '', zipper_gauge: r.zipper_gauge || '' }; modelBy[b.id + '|' + r.model.toLowerCase()] = m; w.models.push(m); }
     const places = String(r.places || '').split(';').map(function (x) { return x.trim(); }).filter(String).map(function (label) { return { label: label, cc: '' }; });
     const img = /^https:\/\//.test(String(r.image_url || '')) ? String(r.image_url) : ''; // a sample bag's photo is a link to the shop's own image, with credit
     w.bags.push({ id: r.id, schleper_id: r.schleper_id, model_id: m.id, nickname: r.nickname || '', notes: '', image_url: img, image_page: img && /^https:\/\//.test(String(r.image_page || '')) ? String(r.image_page) : '', image_credit: img ? str_(r.image_credit, 40) : '', new_usd: money_(r.new_usd), created_at: '', places: JSON.stringify(places), sample: true,
@@ -625,7 +629,7 @@ function handle_(req) {
           const w = world_(me.id, true), m = w.models.filter(function (x) { return x.id === id; })[0]; if (!m) return fail('That bag isn’t in the catalog');
           const ob = (w.brands.filter(function (b) { return b.id === m.brand_id; })[0] || {}).name || '';
           const n = setDemoRows_(function (r) { return norm_(r.brand) === norm_(ob) && norm_(r.model) === norm_(m.name); },
-            { brand: bn, model: mn, category: str_(p.category, 30) || m.category, style_tags: tags_(p.style_tags), material: dm.material, capacity_l: dm.capacity_l, new_usd: newUsd });
+            Object.assign({ brand: bn, model: mn, category: str_(p.category, 30) || m.category, style_tags: tags_(p.style_tags), material: dm.material, capacity_l: dm.capacity_l, new_usd: newUsd }, zipper_(p)));
           if (!n) return fail('That bag isn’t in the config sheet');
           const nid = 'demo_md_' + slug_(bn + ' ' + mn); // the sample model's id follows its name: keep its studio shots with it
           if (nid !== id) rows_('StudioShots').filter(function (x) { return x.model_id === id; }).forEach(function (x) { x.model_id = nid; update_('StudioShots', x); });
@@ -638,7 +642,7 @@ function handle_(req) {
         if (!brand) { brand = { id: uid_('br'), name: bn, created_by: me.id, created_at: now_() }; append_('Brands', brand); }
         const clash = findModel_(brand.id, mn, dm.capacity_l || capIn_(mn), model.id);
         if (clash) return { ok: false, error: 'That bag is already in the catalog as ' + brand.name + ' ' + clash.name + (clash.capacity_l ? ' (' + clash.capacity_l + 'L)' : '') + '.', exists: clash.id };
-        Object.assign(model, { brand_id: brand.id, name: mn, category: str_(p.category, 30) || model.category, style_tags: tags_(p.style_tags), material: dm.material, capacity_l: dm.capacity_l || capIn_(mn), new_usd: newUsd, updated_by: me.id, updated_at: now_() });
+        Object.assign(model, { brand_id: brand.id, name: mn, category: str_(p.category, 30) || model.category, style_tags: tags_(p.style_tags), material: dm.material, capacity_l: dm.capacity_l || capIn_(mn), new_usd: newUsd, updated_by: me.id, updated_at: now_() }, zipper_(p));
         update_('Models', model);
         break;
       }
