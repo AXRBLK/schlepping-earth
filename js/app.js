@@ -1146,12 +1146,25 @@ function layoutMatrix(list) {
     el.style.setProperty('--tint', tintOf(x.color));
     return { ...n, el, cur: old ? old.cur : n.v.slice(), curAng: old ? old.curAng : n.ang };
   });
-  space.querySelectorAll('.mx-cat').forEach((el) => el.remove());
+  space.querySelectorAll('.mx-cat, .mx-key').forEach((el) => el.remove());
+  // Several categories picked: each hub is a small square with a letter, and a one-line key above the ball names them.
+  // One letter when it's unique among those shown, else a two-letter code (backpack BP, briefcase BC, …).
+  const CODE2 = { backpack: 'BP', briefcase: 'BC', daypack: 'DP', duffel: 'DF', travel_pack: 'TP', tote: 'TO', sling: 'SL', messenger: 'MS', roller: 'RL', other: 'OT' };
+  const first = (c) => (catName(c) || c).trim().charAt(0).toUpperCase();
+  const code = (c) => (cats.filter((o) => first(o) === first(c)).length > 1 ? CODE2[c] || (catName(c) || c).slice(0, 2).toUpperCase() : first(c));
+  const lettered = mx.spread;
+  if (lettered) {
+    const key = document.createElement('div'); key.className = 'mx-key mono';
+    key.innerHTML = cats.map((c) => `<button type="button" data-mx="cats" data-k="${esc(c)}" style="--cc:${catColor(c)}" title="${esc(t('Show every category'))}"><b>${esc(code(c))}</b>${esc(catName(c))} <span>${groups.get(c).length}</span></button>`).join('');
+    space.appendChild(key);
+  }
   mx.hubs = cats.map((c) => {
     const mine = mx.nodes.filter((n) => n.cat === c), v = norm3([sum(mine, (n) => n.v[0]), sum(mine, (n) => n.v[1]), sum(mine, (n) => n.v[2])]);
     const el = document.createElement('button'); el.className = 'mx-cat mono'; el.dataset.mx = 'cats'; el.dataset.k = c; el.style.setProperty('--cc', catColor(c));
     el.title = mx.cats.has(c) ? t('Show every category') : t('Show only {cat}', { cat: catName(c) });
-    el.innerHTML = `${esc(catName(c))} <span>${mine.length}</span>`; space.appendChild(el);
+    if (lettered) { el.classList.add('letter'); el.setAttribute('aria-label', `${catName(c)} ${mine.length}`); el.innerHTML = esc(code(c)); }
+    else el.innerHTML = `${esc(catName(c))} <span>${mine.length}</span>`;
+    space.appendChild(el);
     return { cat: c, v, el, color: catColor(c) };
   });
   // shared brands between categories: faint chords between their hubs
@@ -1506,6 +1519,11 @@ document.addEventListener('pointerup', () => {
 });
 document.addEventListener('click', (e) => { if (mx.noTap && e.target.closest && e.target.closest('#mx-space')) { mx.noTap = false; e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('pointercancel', () => { if (mx.drag) mx.noTap = true; mx.drag = null; });
+// Pinching on the globe or the matrix zooms them, not the page. iPhone Safari pinch-zooms the whole page on top of
+// touch-action, so stop its own gesture events (and two-finger touch moves) when they start on either.
+const onStage = (e) => { const el = e.target && e.target.closest ? e.target : null; return !!el && !!el.closest('#globe, #stage, #mx-space, #matrix .mx-space') && !el.closest('dialog, #feed, #drawer, .mx-filters'); };
+['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => { if (onStage(e)) e.preventDefault(); }, { passive: false }));
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && onStage(e)) e.preventDefault(); }, { passive: false });
 document.addEventListener('selectstart', (e) => { if (mx.open && e.target.closest && e.target.closest('#mx-space')) e.preventDefault(); }); // belt and braces for browsers that ignore user-select
 document.addEventListener('dragstart', (e) => { if (mx.open && e.target.closest && e.target.closest('#mx-space')) e.preventDefault(); });
 document.addEventListener('wheel', (e) => {
